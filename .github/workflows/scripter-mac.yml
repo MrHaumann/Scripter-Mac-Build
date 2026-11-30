@@ -1,0 +1,60 @@
+name: Scripter Mac-pakke
+
+on:
+  push:
+    branches: [scripter-mac-build]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-15-intel
+    timeout-minutes: 55
+    env:
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Byg Scripter til Intel og Apple Silicon
+        shell: bash
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal --target x86_64-apple-darwin,aarch64-apple-darwin
+          RUSTUP_TOOLCHAIN=1.95.0 bash packaging/macos/package.sh --arch universal --share-zip
+      - name: Kontrollér den udpakkede pakke
+        shell: bash
+        run: |
+          staging=$(mktemp -d)
+          ditto -x -k dist/release/Scripter-mac-universal.zip "$staging"
+          app="$staging/Scripter.app"
+          bin="$app/Contents/MacOS/Scripter"
+          codesign --verify --strict --deep "$app"
+          lipo "$bin" -verify_arch x86_64 arm64
+          "$bin" --help > "$staging/help.txt"
+          test -s "$staging/help.txt"
+      - name: Pakk under 60 MB
+        shell: bash
+        run: |
+          staging=$(mktemp -d)
+          ditto -x -k dist/release/Scripter-mac-universal.zip "$staging"
+          output="$PWD/dist/release/Scripter-mac-universal.tar.bz2"
+          tar -cjf "$output" -C "$staging" Scripter.app
+          if [ "$(stat -f %z "$output")" -ge 60000000 ]; then
+            output="$PWD/dist/release/Scripter-mac-universal.tar.xz"
+            tar -cJf "$output" -C "$staging" Scripter.app
+          fi
+          test "$(stat -f %z "$output")" -lt 60000000
+          verified=$(mktemp -d)
+          tar -xf "$output" -C "$verified"
+          codesign --verify --strict --deep "$verified/Scripter.app"
+          mkdir -p dist/release/verified
+          mv "$output" dist/release/verified/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Scripter-mac-universal
+          path: dist/release/verified/*
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0

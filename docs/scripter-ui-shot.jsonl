@@ -1,0 +1,7 @@
+{"width":1440,"height":900,"ppp":1}
+{"method":"engine.execute","params":{"command":"ui.theme","params":{"value":"light"}}}
+{"steps":12}
+{"shot":"scripter-light.png"}
+{"method":"engine.execute","params":{"command":"ui.theme","params":{"value":"dark"}}}
+{"steps":6}
+{"shot":"scripter-dark.png"}
