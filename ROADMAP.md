@@ -1,5 +1,13 @@
 # Scripter roadmap
 
+> **Redigering og kladder.** Talere starter kompakt og udvider sig, når et værktøj åbnes. Revision samler registrering, faste scenenumre og eksport af ændrede sider. Fil kan sammenligne en navngiven DOCX-kladde og hente en enkelt manglende scene tilbage.
+
+> **1. december 2026 · Manuskriptværktøjer.** Talere kan findes og omdøbes med særskilt valg af omtaler i handling og replikker. A4 og Letter kan vælges i Format. I Fil kan man tildele faste scenenumre, registrere ændringer og eksportere sider med registrerede tekstændringer.
+
+> **1. december 2026 · Scener og kladder.** Scenekort viser et uddrag og kan flytte en hel scene op eller ned med ét Fortryd. Navngivne kladder gemmes som separate DOCX-filer under Fil.
+
+> **1. december 2026 · Skriveflade.** Manuskriptværktøjerne ligger under topfanerne. Under Scener kan man søge og skifte mellem kort i topbjælken og et flydende sidepanel, som bevarer manuskriptets placering. Under Visning kan Logogrøn og Skovgrøn vælges.
+
 > **30. november 2026 · Haumann Studios.** Scripter bruger Den grønne mand som appikon og logo i manuskriptbiblioteket, editoren og Om Scripter.
 
 > **30. november 2026 · Manuskriptformat og kopiering.** Talernavne kan sættes med fed i Format. Manuskriptets afsnitsformat følger med i udklipsholderen og som direkte formatering i DOCX. [Brug og afprøvning](docs/scripter-first-draft.md#talernavne-og-kopiering-til-word).
@@ -939,6 +947,7 @@ MATH glyphs that reference the same construction now share its immutable variant
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-01 | Scripter | Talere starter kompakt og udvider sig, når et værktøj åbnes. Revision samler registrering, faste scenenumre og eksport af ændrede sider. Fil kan sammenligne en navngiven DOCX-kladde og hente en enkelt manglende scene tilbage. |
 | 2026-11-04 | trivial | Progress log: #4501 refactor regressions restored (#4683) |
 | 2026-11-06 | trivial | Progress log: edited ODT paragraphs keep custom styles with an outline level (gap 19) |
 | 2026-10-31 | trivial | Control/MCP #2596 review fixes; readiness estimates unchanged |

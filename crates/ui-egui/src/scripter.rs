@@ -2,7 +2,7 @@
 
 use egui::{RichText, Stroke, Ui};
 use serde_json::json;
-use wordcraft_doc::{Block, Pos};
+use wordcraft_doc::Pos;
 use wordcraft_engine::screenplay::Element;
 
 use crate::WordApp;
@@ -30,36 +30,32 @@ pub(crate) struct Scene {
 const MAX_OUTLINE_SCENES: usize = 2_000;
 
 fn scenes(app: &WordApp) -> Vec<Scene> {
-    let mut scenes: Vec<Scene> = Vec::new();
-    let mut numbered = false;
-    for (block, node) in app.session.doc.body.iter().enumerate() {
-        let Block::Para(para) = node.as_ref() else { continue };
-        let kind = para.props.style.as_deref().and_then(Element::from_id);
-        if kind == Some(Element::SceneNumber) || (!numbered && kind == Some(Element::Scene)) {
-            numbered |= kind == Some(Element::SceneNumber);
-            if scenes.len() >= MAX_OUTLINE_SCENES {
-                break;
-            }
-            scenes.push(Scene {
-                block,
-                title: if para.text.is_empty() { "Ny scene".into() } else { para.text.chars().take(100).collect::<String>().to_uppercase() },
-                preview: String::new(),
-            });
-        } else if numbered && kind == Some(Element::Scene) {
-            if let Some(scene) = scenes.last_mut()
-                && scene.preview.len() < 300
-            {
-                if !scene.preview.is_empty() {
-                    scene.preview.push('\n');
-                }
-                scene.preview.extend(para.text.chars().take(80).flat_map(char::to_uppercase));
-            }
-        } else if let Some(scene) = scenes.last_mut()
-            && scene.preview.is_empty()
-            && para.props.style.as_deref() == Some(Element::Action.id())
+    let doc = &app.session.doc;
+    let mut starts = wordcraft_engine::screenplay::scene_starts(doc).peekable();
+    let mut scenes = Vec::new();
+    while scenes.len() < MAX_OUTLINE_SCENES {
+        let Some(block) = starts.next() else { break };
+        let Some(heading) = doc.body.get(block).and_then(|b| b.as_para()) else { break };
+        let end = starts.peek().copied().unwrap_or(doc.body.len());
+        let Some(content) = doc.body.get(block + 1..end) else { break };
+        let mut title = heading.text.chars().take(100).collect::<String>().to_uppercase();
+        let body = if heading.props.style.as_deref() == Some(Element::SceneNumber.id())
+            && let Some(subtitle) = content.first().and_then(|b| b.as_para()).filter(|p| p.props.style.as_deref() == Some(Element::Scene.id()))
         {
-            scene.preview = para.text.chars().take(70).collect();
-        }
+            title.push_str(" · ");
+            title.extend(subtitle.text.chars().take(80).flat_map(char::to_uppercase));
+            content.get(1..).unwrap_or_default()
+        } else {
+            content
+        };
+        let summary = body.iter().filter_map(|b| b.as_para()).find(|p| {
+            matches!(p.props.style.as_deref().and_then(Element::from_id), Some(Element::Action | Element::Dialogue)) && !p.text.trim().is_empty()
+        });
+        scenes.push(Scene {
+            block,
+            title: if title.trim().is_empty() { "Ny scene".into() } else { title },
+            preview: summary.map_or_else(String::new, |p| p.text.trim().chars().take(110).map(|c| if c.is_whitespace() { ' ' } else { c }).collect()),
+        });
     }
     scenes
 }
@@ -118,7 +114,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
             });
         },
     );
-    egui::Panel::top("scripter_tools")
+    let tools = egui::Panel::top("scripter_tools")
         .exact_size(42.)
         .frame(egui::Frame::NONE.fill(t.ribbon).inner_margin(egui::Margin::symmetric(16, 5)).stroke(Stroke::new(1., t.border)))
         .show(ui, |ui| {
@@ -128,9 +124,11 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
                     let _ = app.run("ui.backstage", json!({"value":true,"page":"scripterFile"}));
                 }
                 ui.add_space(7.);
-                panels::toolbar(app, ui);
-            });
+                panels::toolbar(app, ui)
+            })
+            .inner
         });
+    panels::show(app, ui, tools.inner);
 
     egui::Panel::bottom("scripter_status")
         .exact_size(30.0)
@@ -177,10 +175,16 @@ pub(crate) fn canvas_tools(app: &mut WordApp, ctx: &egui::Context) {
 }
 
 pub(crate) fn brand_mark(ui: &mut Ui) {
-    let id = egui::Id::unique("scripter_brand_logo");
+    let logo_green = crate::theme::BrandColor::get(ui.ctx()) == crate::theme::BrandColor::LogoGreen;
+    let id = egui::Id::unique("scripter_brand_logo").with(logo_green);
     let cached = ui.data_mut(|data| data.get_temp::<egui::TextureHandle>(id));
     let texture = cached.or_else(|| {
-        let pixels = image::load_from_memory(include_bytes!("../../../assets/app-icon/scripter.png")).ok()?.into_rgba8();
+        let bytes: &[u8] = if logo_green {
+            include_bytes!("../../../assets/app-icon/scripter-black.png")
+        } else {
+            include_bytes!("../../../assets/app-icon/scripter-white.png")
+        };
+        let pixels = image::load_from_memory(bytes).ok()?.into_rgba8();
         let size = [pixels.width() as usize, pixels.height() as usize];
         let color = egui::ColorImage::from_rgba_unmultiplied(size, pixels.as_raw());
         let texture = ui.ctx().load_texture("Scripter", color, egui::TextureOptions::LINEAR);
@@ -188,7 +192,10 @@ pub(crate) fn brand_mark(ui: &mut Ui) {
         Some(texture)
     });
     if let Some(texture) = texture {
-        ui.image((texture.id(), egui::vec2(36., 36.)));
+        let background = if logo_green { crate::theme::LOGO_GREEN } else { crate::theme::APP_COLOR };
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(36., 36.), egui::Sense::hover());
+        ui.painter().rect_filled(rect, 9., background);
+        ui.painter().image(texture.id(), rect, egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1., 1.)), egui::Color32::WHITE);
     }
 }
 
@@ -239,10 +246,24 @@ pub(crate) fn library(app: &mut WordApp, ui: &mut Ui, startup: bool) {
                     app.canvas.want_focus = true;
                 }
                 command(ui, app, "Gem", "file.save");
+                if ui.add_enabled(crate::widgets::enabled(app, "script.saveDraft"), egui::Button::new("Gem navngiven kladde…")).clicked() {
+                    let name = format!("{} - kladde.docx", app.title_stem());
+                    let _ = app.ask_file(
+                        crate::FileDialogRequest::Save { name, dir: None },
+                        crate::file_dialogs::AfterPick::SaveDraft { document: app.session.document_id() },
+                    );
+                }
                 command(ui, app, "Eksportér PDF", "file.exportPdf");
+                if ui.add_enabled(cfg!(not(target_arch = "wasm32")), egui::Button::new("Sammenlign med kladde…")).clicked() {
+                    let _ = app.ask_file(
+                        crate::FileDialogRequest::Open { purpose: "draft".into() },
+                        crate::file_dialogs::AfterPick::CompareDraft { document: app.session.document_id() },
+                    );
+                }
             });
         });
         ui.add_space(18.);
+        show_draft_comparison(app, ui);
     }
     let first = app.ui.recent.first().cloned();
     let enter = startup
@@ -375,4 +396,77 @@ mod tests {
         let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("EXT. HAVN - NAT")), crate::Services::default());
         assert!(scenes(&app).is_empty());
     }
+}
+
+fn comparison_id(document: u64) -> egui::Id {
+    egui::Id::unique("scripter_draft_comparison").with(document)
+}
+
+pub(crate) fn compare_draft(app: &mut WordApp, path: &str) -> Result<serde_json::Value, String> {
+    let rows = app.run("script.compareDraft", json!({"path": path}))?;
+    if let Some(ctx) = &app.ctx {
+        let id = comparison_id(app.session.document_id());
+        ctx.data_mut(|data| data.insert_temp(id, (path.to_owned(), app.session.rev(), std::sync::Arc::new(rows))));
+    }
+    Ok(json!({"compared": true}))
+}
+
+fn show_draft_comparison(app: &mut WordApp, ui: &mut Ui) {
+    type Comparison = (String, u64, std::sync::Arc<serde_json::Value>);
+    let id = comparison_id(app.session.document_id());
+    let Some((path, revision, rows)) = ui.data_mut(|data| data.get_temp::<Comparison>(id)) else { return };
+    ui.push_id(id, |ui| {
+        let name = std::path::Path::new(&path).file_name().and_then(|s| s.to_str()).unwrap_or("Kladde");
+        let mut close = false;
+        ui.horizontal_wrapped(|ui| {
+            ui.heading(format!("Sammenlignet med {name}"));
+            close = ui.button("Luk sammenligning").clicked();
+        });
+        if close {
+            ui.data_mut(|data| data.remove::<Comparison>(id));
+            return;
+        }
+        if revision != app.session.rev() {
+            if ui.button("Opdater sammenligning").clicked() {
+                let _ = compare_draft(app, &path);
+            }
+            return;
+        }
+        let Some(rows) = rows.as_array() else { return };
+        if rows.is_empty() {
+            ui.label("Ingen forskelle i sceneoverskrifter, scenetekst eller linjetyper.");
+        }
+        let mut restore = None;
+        egui::ScrollArea::vertical().id_salt("draft_scenes").max_height(380.).show(ui, |ui| {
+            for (index, row) in rows.iter().enumerate() {
+                let status = match row["status"].as_str() {
+                    Some("missing") => "Kun i kladden",
+                    Some("added") => "Kun i manuskriptet",
+                    Some("ambiguous") => "Flere ens overskrifter",
+                    _ => "Ændret tekst eller linjetype",
+                };
+                let title = row["title"].as_str().filter(|s| !s.is_empty()).unwrap_or("Scene uden titel");
+                egui::CollapsingHeader::new(format!("{title} · {status}")).id_salt(index).show(ui, |ui| {
+                    for (label, key) in [("Kladde", "draft"), ("Aktuelt manuskript", "current")] {
+                        if let Some(preview) = row[key].as_str().filter(|text| !text.is_empty()) {
+                            ui.label(egui::RichText::new(label).strong());
+                            ui.label(preview);
+                        }
+                    }
+                    if row["restore"].is_object() && ui.button("Hent denne scene").clicked() {
+                        restore = Some(row["restore"].clone());
+                    }
+                });
+            }
+        });
+        if let Some(mut parameters) = restore {
+            parameters["path"] = json!(path);
+            if app.run("script.restoreScene", parameters).is_ok() {
+                ui.data_mut(|data| data.remove::<Comparison>(id));
+                app.ui.backstage = false;
+                app.canvas.want_focus = true;
+            }
+        }
+        ui.add_space(16.);
+    });
 }

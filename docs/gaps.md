@@ -1,5 +1,11 @@
 # Scripter gaps and inherited WordCraft assessment
 
+> **Redigering og kladder.** Kompakt Talere-fane, Revision-menu og scenebaseret kladdesammenligning. Sammenligning bruger tekst og linjetyper. Import og eksport af Fountain og FDX samt markører ved dialogfortsættelse står åbne.
+
+> **1. december 2026 · Manuskriptværktøjer.** Talere kan findes og omdøbes med særskilt valg af omtaler i handling og replikker. A4 og Letter kan vælges i Format. I Fil kan man tildele faste scenenumre, registrere ændringer og eksportere sider med registrerede tekstændringer.
+
+> **1. december 2026 · Scener og kladder.** Scener kan flyttes samlet med ét Fortryd, og en navngiven kladde kan gemmes som en separat DOCX-fil.
+
 > **30. november 2026 · Scripter.** Kopiering af manuskriptafsnit overfører de beregnede indryk, skrifttyper og linjeafstande til HTML og RTF. Kopiering gennem Word på Mac kræver afprøvning på en Mac.
 
 > **22. november 2026 · S7.** Manuskripter er startside. 228 fornavne er indbygget, og nye talere registreret med Tab gemmes lokalt. Om Scripter ligger under Indstillinger. Afprøvet på Windows ARM64 efter genstart.
@@ -15,7 +21,7 @@
 > er nu bygget og afprøvet som Windows ARM64-app (S2). Se [første udkast](scripter-first-draft.md).
 
 Aktuelle Scripter-mangler: fuld CI og WASM-kontrol; længere manuskript/PDF-afprøvning;
-Fountain/FDX; karakterforslag; sceneomrokering og noter; manuskriptspecifikke numre og
+Fountain/FDX; flere karakterforslag og særskilte scenenoter; manuskriptspecifikke numre og
 dialogfortsættelser. Word-paritetslisten nedenfor bevares som historisk vurdering af motoren.
 
 > **CLI path update:** 2026-11-04 · Options before a non-Unicode input filename no longer make the CLI reject that filename; text option values still require Unicode; `run --file` and `run --script` retain native paths. No ranked gap or readiness estimate changes.
@@ -217,6 +223,8 @@ Page Setup's margin, paper-size and document-grid number boxes scroll long text 
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-01 | Scripter | Kompakt Talere-fane, Revision-menu og scenebaseret kladdesammenligning. Sammenligning bruger tekst og linjetyper. Import og eksport af Fountain og FDX samt markører ved dialogfortsættelse står åbne. |
+| 2026-12-01 | Scripter | Scener kan flyttes samlet med ét Fortryd, og en navngiven kladde kan gemmes som en separat DOCX-fil. |
 | 2026-11-04 | trivial | #4501 refactor regressions restored: per-section header/footer grid, ODT default font, link tooltip (#4683); no ranked gap changed; readiness estimates unchanged |
 | 2026-11-08 | trivial | #10 narrowed: a turned inline picture with no recorded effect extent keeps its line to its frame (exchanged near a quarter turn in Word 2013+ layout), cut at the line; gap stays open |
 | 2026-11-08 | trivial | #4 narrowed: a cell's last Normal paragraph drops its contextual space after, the end-of-cell mark counting as a Normal paragraph (#5450) |

@@ -39,14 +39,17 @@ pub type FileDialogAnswer = Result<Vec<String>, String>;
 const MAX_FONTS_PER_PICK: usize = 2000;
 
 const PICTURES: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "bmp", "wmf", "emf"];
-const DOCUMENTS: &[&str] =
-    &["docx", "docm", "dotx", "dotm", "doc", "dot", "odt", "ott", "fodt", "rtf", "txt", "md", "html", "htm", "mht", "mhtml", "tex", "json", "xml"];
+const DOCUMENTS: &[&str] = &[
+    "docx", "docm", "dotx", "dotm", "doc", "dot", "odt", "ott", "fodt", "rtf", "txt", "md", "html", "htm", "mht", "mhtml", "tex", "json", "xml",
+    "fdx", "fountain",
+];
 
 /// The file types Open offers, as (label, extensions; `*` is any file): pictures for Insert/Change
 /// Picture, recipient lists for Select Recipients › Use an Existing List…, documents otherwise.
 /// The host's system dialog and the built-in browser offer the same.
 pub fn open_filters(purpose: &str) -> &'static [(&'static str, &'static [&'static str])] {
     match purpose {
+        "draft" => &[("Manuskriptkladde (DOCX)", &["docx"])],
         "picture" => &[("Pictures", PICTURES)],
         "font" => &[("Fonts", wordcraft_fonts::FONT_FILE_EXTS)],
         "sources" => &[("Word sources", &["xml"]), ("All files", &["*"])],
@@ -69,6 +72,12 @@ pub(crate) enum AfterPick {
     /// Save the document there, then carry on.
     SaveAs {
         after: AfterSave,
+        document: u64,
+    },
+    CompareDraft {
+        document: u64,
+    },
+    SaveDraft {
         document: u64,
     },
     /// Save a copy there in this format (`pdf`, `docx`, `png`…).
@@ -312,6 +321,24 @@ impl WordApp {
                 let Some(path) = picked else { return Ok(json!({"cancelled": true})) };
                 crate::dialogs_review::set_compare_path(self, revised, path);
                 Ok(json!({"picked": true}))
+            }
+            AfterPick::CompareDraft { document } => {
+                let Some(path) = picked else { return Ok(json!({"cancelled": true})) };
+                if document != self.session.document_id() {
+                    return Err("Åbn manuskriptet igen, og sammenlign derfra.".into());
+                }
+                crate::scripter::compare_draft(self, &path)
+            }
+            AfterPick::SaveDraft { document } => {
+                let Some(path) = picked else { return Ok(json!({"cancelled": true})) };
+                if document != self.session.document_id() {
+                    return Err("Åbn manuskriptet igen, og gem kladden derfra.".into());
+                }
+                let result = self.run("script.saveDraft", json!({"path": path}));
+                if result.is_ok() {
+                    self.status("Kladden er gemt.");
+                }
+                result
             }
             AfterPick::Export { ext } => {
                 let Some(path) = picked else { return Ok(json!({"cancelled": true})) };

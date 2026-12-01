@@ -6,6 +6,19 @@ pub use lexicon::{NAMES, dictionary_cue, speakers};
 mod preset;
 pub use preset::Preset;
 pub(crate) mod transfer;
+
+/// A numbered heading belongs to its preceding scene-number paragraph. An
+/// unnumbered heading, including one in a mixed manuscript, starts its own scene.
+pub fn scene_starts(doc: &Document) -> impl Iterator<Item = usize> + '_ {
+    let mut follows_number = false;
+    doc.body.iter().enumerate().filter_map(move |(index, block)| {
+        let kind = block.as_para().and_then(|p| p.props.style.as_deref()).and_then(Element::from_id);
+        let starts = kind == Some(Element::SceneNumber) || (kind == Some(Element::Scene) && !follows_number);
+        follows_number = kind == Some(Element::SceneNumber);
+        starts.then_some(index)
+    })
+}
+
 use std::sync::Arc;
 
 use wordcraft_doc::props::{Align, CharProps, LineSpacing, ParaProps};
@@ -110,7 +123,7 @@ pub fn install_styles(doc: &mut Document) {
                 space_after: Some(if matches!(element, Element::SceneNumber | Element::Character | Element::Parenthetical) { 0.0 } else { 12.0 }),
                 line_spacing: Some(LineSpacing::Exactly(12.0)),
                 keep_next: Some(matches!(element, Element::SceneNumber | Element::Scene | Element::Character | Element::Parenthetical)),
-                keep_lines: Some(true),
+                keep_lines: Some(element != Element::Dialogue),
                 widow_control: Some(true),
                 ..Default::default()
             },
@@ -212,4 +225,39 @@ pub fn cover_len(doc: &Document) -> usize {
 pub fn bold_speakers(doc: &Document) -> bool {
     let id = Element::Character.id();
     doc.styles.get(id).is_some() && doc.styles.resolve_char(Some(id), &CharProps::default()).bold
+}
+
+#[cfg(test)]
+mod pagination_tests {
+    use super::*;
+    use wordcraft_doc::{Path, StoryRef};
+    use wordcraft_layout::{LayoutCache, LayoutOptions, layout};
+
+    #[test]
+    fn long_dialogue_splits_across_pages_without_leaving_its_cue_behind() {
+        for (width, height) in [(595.28, 841.89), (612., 792.)] {
+            let mut doc = blank_document();
+            doc.last_section.page_w = width;
+            doc.last_section.page_h = height;
+            let long = "Jeg kan stadig høre toget i det fjerne, selv om stationen er lukket. ".repeat(120);
+            for preceding in [44usize, 50, 54] {
+                doc.body = (0..preceding)
+                    .map(|_| Arc::new(paragraph(Element::Action, "De venter.")))
+                    .chain([
+                        Arc::new(paragraph(Element::Character, "ANNA")),
+                        Arc::new(paragraph(Element::Parenthetical, "(lavt)")),
+                        Arc::new(paragraph(Element::Dialogue, &long)),
+                    ])
+                    .collect();
+                let result = layout(&doc, &mut LayoutCache::new(), &LayoutOptions::default());
+                let locations = |block| result.index.get(&(StoryRef::Body, Path::top(block))).unwrap();
+                let cue = locations(preceding);
+                let direction = locations(preceding + 1);
+                let dialogue = locations(preceding + 2);
+                assert!(dialogue.len() > 1, "long dialogue is allowed to continue on another page");
+                assert_eq!(cue[0].0, dialogue[0].0, "cue stays with the start of the dialogue");
+                assert_eq!(direction[0].0, dialogue[0].0, "parenthetical stays with the dialogue");
+            }
+        }
+    }
 }

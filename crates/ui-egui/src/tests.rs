@@ -731,6 +731,69 @@ fn harness(a: WordApp) -> egui_kittest::Harness<'static, WordApp> {
     )
 }
 
+#[test]
+fn scripter_format_switches_panels_and_closes_on_click_beside_it() {
+    use crate::scripter::panels::Panel;
+    use egui::accesskit::Role;
+
+    let app = WordApp::new(Session::new(wordcraft_engine::screenplay::sample_document()), Services::default());
+    // This regression exercises the tabs and pointer routing. The status bar's
+    // existing zoom controls lack accessible names.
+    let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1440., 900.)).with_accessibility_check(false).build_ui_state(
+        |ui, app: &mut WordApp| {
+            app.logic(ui.ctx());
+            app.ui(ui);
+        },
+        app,
+    );
+    let click = |h: &mut egui_kittest::Harness<'_, WordApp>, pos| {
+        h.hover_at(pos);
+        for pressed in [true, false] {
+            h.event(egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() });
+            h.step();
+        }
+    };
+    let format = h.get_by_role_and_label(Role::Button, "Format").rect().center();
+    let cast = h.get_by_role_and_label(Role::Button, "Talere").rect().center();
+    click(&mut h, format);
+    assert!(matches!(h.state().script_panel, Some((_, Panel::Format(..)))));
+    assert!(h.get_by_label("Fed skrift på talernavne").rect().top() < 220.);
+    click(&mut h, cast);
+    assert!(matches!(h.state().script_panel, Some((_, Panel::Cast))));
+    click(&mut h, format);
+    assert!(matches!(h.state().script_panel, Some((_, Panel::Format(..)))));
+    let before = h.state().session.doc.clone();
+    click(&mut h, egui::pos2(300., 450.));
+    assert!(h.state().script_panel.is_none());
+    assert_eq!(h.state().session.doc, before);
+
+    let page_center = h.state().canvas.page_rects[0].center().x;
+    let scenes = h.get_by_role_and_label(Role::Button, "Scener").rect().center();
+    click(&mut h, scenes);
+    assert!(matches!(h.state().script_panel, Some((_, Panel::Jump(..)))));
+    let sidebar = h.get_by_label("Sidepanel").rect().center();
+    click(&mut h, sidebar);
+    h.run_steps(4);
+    assert!(h.state().prefs().scene_sidebar);
+    assert!(!h.state().modal_open());
+    assert_eq!(h.state().canvas.page_rects[0].center().x, page_center);
+    let ribbon = h.get_by_label("Topbjælke").rect().center();
+    click(&mut h, ribbon);
+    h.run_steps(4);
+    assert!(!h.state().prefs().scene_sidebar);
+}
+
+#[test]
+fn scripter_brand_color_defaults_to_logo_green_and_persists_forest_green() {
+    let mut a = app();
+    assert_eq!(a.prefs().brand_color, theme::BrandColor::LogoGreen);
+    assert_eq!(a.run("ui.brandColor", json!({"value":"forestGreen"})).unwrap()["value"], "forestGreen");
+    let encoded = serde_json::to_value(a.prefs()).unwrap();
+    let restored: UiState = serde_json::from_value(encoded).unwrap();
+    assert_eq!(restored.brand_color, theme::BrandColor::ForestGreen);
+    assert!(a.run("ui.brandColor", json!({"value":"unknown"})).is_err());
+}
+
 /// #766: started with nothing to open, the app shows File › Home (the Start screen) as Word
 /// does. #1129: no document is open behind it, so Esc (or Back) shows an empty window, with
 /// no page, the ribbon greyed out but for Help, and nothing to save on close. With the setting

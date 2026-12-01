@@ -1,5 +1,8 @@
 # Scripter — første udkast
 
+> **Word-test på Windows.** Et syntetisk A4-manuskript på 36 scener blev gemt, genåbnet og eksporteret til PDF. DOCX og Scripters RTF-udklip blev også åbnet i Word og overført til et nyt dokument med formateret tekst. Fed skrift, indryk, linjeafstand og eksplicitte linjeskift fulgte med. I Word ændrede det tomme dokuments standardmargener den automatiske linjeombrydning fra DOCX. Med kildens papirstørrelse og margener havde begge dokumenter 408 ombrudte linjer. De samme arbejdsveje mangler at blive prøvet i Word på Mac.
+
+
 ## Talernavne og kopiering til Word
 
 **30. november 2026.** Åbn **Format** og vælg **Fed skrift på talernavne**. Valget gælder linjerne med talernavne over dialogen i hele manuskriptet, også når du tilføjer nye talere. Valget gemmes med manuskriptet og kan fortrydes.

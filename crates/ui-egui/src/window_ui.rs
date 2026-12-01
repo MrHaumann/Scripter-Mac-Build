@@ -268,6 +268,8 @@ impl WordApp {
             recent_colors: _,
             recent_fonts: _,
             theme: _,
+            brand_color: _,
+            scene_sidebar: _,
             interface_size: _,
             legacy_interface_size: _,
             animations: _,

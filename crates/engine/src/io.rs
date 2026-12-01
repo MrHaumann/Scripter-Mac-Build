@@ -841,6 +841,14 @@ pub fn open_path_in(path: &std::path::Path, password: Option<&str>, _region: &wo
     open_path_with(path, password)
 }
 
+/// Save a named draft at a new path only, without modifying an existing file.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn save_new_draft(path: &str, doc: &Document, password: Option<&str>) -> Result<(), String> {
+    crate::file_access::check_write(path)?;
+    let bytes = save_bytes_with(path, doc, password, &ExportOptions::default())?;
+    safe_save::write_new(std::path::Path::new(path), &bytes).map_err(|e| format!("{path}: {e}"))
+}
+
 pub fn save_path(path: &std::path::Path, doc: &Document) -> Result<(), String> {
     save_path_with(path, doc, None, &ExportOptions::default())
 }

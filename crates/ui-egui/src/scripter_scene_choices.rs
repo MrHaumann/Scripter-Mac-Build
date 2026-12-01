@@ -50,6 +50,16 @@ fn choices(app: &WordApp, ctx: &Context) -> Option<Choices> {
 
     let prefix = para.text.to_uppercase();
     let mut headings = BTreeSet::new();
+    headings.extend(
+        session
+            .prefs
+            .screenplay_places
+            .iter()
+            .filter(|heading| heading.len() > prefix.len() && heading.starts_with(&prefix))
+            .take(MAX_CHOICES)
+            .cloned(),
+    );
+
     for (index, entry) in session.doc.body.iter().enumerate() {
         let Block::Para(candidate) = entry.as_ref() else { continue };
         if index == block
@@ -63,12 +73,12 @@ fn choices(app: &WordApp, ctx: &Context) -> Option<Choices> {
         let heading = candidate.text.trim().to_uppercase();
         if heading.len() > prefix.len() && heading.len() <= MAX_HEADING_BYTES && heading.starts_with(&prefix) {
             headings.insert(heading);
-            if headings.len() == MAX_CHOICES {
+            if headings.len() >= MAX_CHOICES {
                 break;
             }
         }
     }
-    let result = Choices { document, revision, block, headings: headings.into_iter().collect(), selected: None, hidden: false };
+    let result = Choices { document, revision, block, headings: headings.into_iter().take(MAX_CHOICES).collect(), selected: None, hidden: false };
     ctx.data_mut(|d| d.insert_temp(choices_id(), result.clone()));
     Some(result)
 }

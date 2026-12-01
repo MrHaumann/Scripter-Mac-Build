@@ -33,6 +33,17 @@ pub(super) fn write(path: &Path, bytes: &[u8]) -> io::Result<()> {
     written.map_err(explain)
 }
 
+pub(super) fn write_new(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    create_directly_with(
+        path,
+        |e| e,
+        |file| {
+            file.write_all(bytes)?;
+            file.sync_all()
+        },
+    )
+}
+
 /// A folder that keeps no Unix modes refuses to set one with "Operation not supported": a NAS
 /// share mounted by GVFS (`smb://` in the Linux file manager) refuses every mode change (#3003).
 /// There is no mode to keep there, so the save goes on; any other failure still stops it.
@@ -79,18 +90,27 @@ fn replace_with(path: &Path, private: bool, prepare: impl FnOnce(&mut File) -> i
 /// fails. Anything already at `path` is left untouched: overwriting it in place could destroy the
 /// only copy, so the error says how to save safely instead.
 fn create_directly(path: &Path, refused: io::Error, prepare: impl FnOnce(&mut File) -> io::Result<()>) -> io::Result<()> {
-    // `create_new` never opens an existing file or follows a link, so it can't touch one.
-    let mut file = match OpenOptions::new().write(true).create_new(true).open(path) {
-        Ok(file) => file,
-        Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
-            return Err(guided(
+    create_directly_with(
+        path,
+        |e| match e.kind() {
+            io::ErrorKind::AlreadyExists => guided(
                 refused,
                 "This folder doesn't let WordCraft create the temporary file a safe save needs, so the existing file was left unchanged.",
-            ));
-        }
-        Err(e) if e.kind() == io::ErrorKind::PermissionDenied => return Err(guided(e, "WordCraft can't create files in this folder.")),
-        Err(e) => return Err(e),
-    };
+            ),
+            io::ErrorKind::PermissionDenied => guided(e, "WordCraft can't create files in this folder."),
+            _ => e,
+        },
+        prepare,
+    )
+}
+
+fn create_directly_with(
+    path: &Path,
+    open_error: impl FnOnce(io::Error) -> io::Error,
+    prepare: impl FnOnce(&mut File) -> io::Result<()>,
+) -> io::Result<()> {
+    // `create_new` never opens an existing file or follows a link.
+    let mut file = OpenOptions::new().write(true).create_new(true).open(path).map_err(open_error)?;
     let Err(failed) = prepare(&mut file) else {
         return Ok(());
     };

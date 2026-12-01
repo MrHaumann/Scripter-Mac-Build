@@ -9,6 +9,7 @@ pub struct Prefs {
     pub count_notes: bool,
     /// Names the writer explicitly chose to reuse in other manuscripts.
     pub screenplay_names: std::collections::BTreeSet<String>,
+    pub screenplay_places: std::collections::BTreeSet<String>,
     pub screenplay_presets: std::collections::BTreeMap<String, crate::screenplay::Preset>,
     /// On-screen paper for pages without a document background; excluded from saved documents.
     #[serde(deserialize_with = "lenient_paper_color")]
@@ -71,6 +72,7 @@ impl Default for Prefs {
     fn default() -> Self {
         Prefs {
             screenplay_names: Default::default(),
+            screenplay_places: Default::default(),
             screenplay_presets: Default::default(),
             paper_color: Default::default(),
             count_notes: true,

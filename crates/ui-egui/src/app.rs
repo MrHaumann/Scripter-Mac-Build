@@ -225,7 +225,9 @@ impl WordApp {
         self.file_browser_open()
             || self.dialog.as_ref().is_some_and(crate::dialogs::Dialog::is_modal)
             || self.colors.is_some()
-            || self.script_panel.as_ref().is_some_and(|(doc, _)| *doc == self.session.document_id())
+            || self.script_panel.as_ref().is_some_and(|(doc, panel)| {
+                *doc == self.session.document_id() && !(self.ui.scene_sidebar && matches!(panel, crate::scripter::panels::Panel::Jump(..)))
+            })
     }
 
     /// Terminal feedback also reaches the normal window when printing starts through control.
@@ -236,6 +238,7 @@ impl WordApp {
 
     /// Per-frame logic before layout: control requests, screenshots, shortcuts, file drops.
     pub fn logic(&mut self, ctx: &egui::Context) {
+        self.ui.brand_color.apply(ctx);
         // #2726: egui's AccessKit update must carry the focused node in its node list; a frame
         // that drops it panics in `accesskit_consumer` and closes the window (see `a11y::FocusGuard`).
         ctx.add_plugin(super::a11y::FocusGuard);

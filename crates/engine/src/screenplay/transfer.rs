@@ -186,6 +186,50 @@ mod tests {
     }
 
     #[test]
+    fn long_manuscript_keeps_editable_word_format_and_exports_a4_pdf() {
+        let mut s = manuscript();
+        let start = super::super::cover_len(&s.doc);
+        let sample = s.doc.body[start..].to_vec();
+        for index in 2..=36 {
+            for (offset, template) in sample.iter().enumerate() {
+                let mut block = template.clone();
+                if offset == 0
+                    && let Block::Para(para) = std::sync::Arc::make_mut(&mut block)
+                {
+                    para.insert_text(para.len(), &format!(" · {index}"), &CharProps::default()).unwrap();
+                }
+                s.doc.body.push(block);
+            }
+        }
+        let docx = crate::io::save_bytes("aflevering.docx", &s.doc).unwrap();
+        let word = wordcraft_docx::read(&docx).unwrap();
+        let last = word.para_at(&Pos::body(word.body.len() - 3, 0)).unwrap();
+        assert_eq!(last.text, "Bjørk");
+        assert_eq!(last.props.indent_left, Some(155.9));
+        assert_eq!(last.props_of_char(0).bold, Some(true));
+
+        let reopened = crate::io::open_bytes("aflevering.docx", &docx).unwrap();
+        assert_eq!(super::super::scene_starts(&reopened).count(), 36);
+        let mut reopened = Session::new(reopened);
+        let layout = reopened.export_layout();
+        assert!(layout.pages.len() > 5);
+        assert!(layout.pages.iter().all(|page| (page.w - 595.28).abs() < 0.1 && (page.h - 841.89).abs() < 0.1));
+        let (pdf, plan) = reopened.print_pdf(&json!({})).unwrap();
+        assert!(pdf.starts_with(b"%PDF-"));
+        assert_eq!(plan.pages.len(), layout.pages.len());
+
+        reopened.run("select.all", &json!({})).unwrap();
+        let copy = reopened.run("edit.copy", &json!({})).unwrap();
+        let rtf = copy["rtf"].as_str().unwrap();
+        let pasted = wordcraft_formats::rtf::import(rtf.as_bytes()).unwrap();
+        let cue = pasted.para_at(&Pos::body(pasted.body.len() - 3, 0)).unwrap();
+        assert_eq!(cue.text, "BJØRK");
+        assert_eq!(cue.props.indent_left, Some(155.9));
+        assert_eq!(cue.props.line_spacing, Some(LineSpacing::Exactly(12.)));
+        assert_eq!(cue.props_of_char(0).bold, Some(true));
+    }
+
+    #[test]
     fn word_file_carries_layout_directly_and_reopened_manuscript_can_change_presets() {
         let mut s = manuscript();
         let dialogue = Pos::body(6, 0);

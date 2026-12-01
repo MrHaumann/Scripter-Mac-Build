@@ -213,7 +213,7 @@ impl WordApp {
         } else {
             self.session.run(id, &params).map_err(|e| e.to_string())
         };
-        if r.is_ok() && self.session.prefs.screenplay_names.len() > known_names {
+        if r.is_ok() && (self.session.prefs.screenplay_names.len() > known_names || id == "script.suggestion") {
             self.save_prefs_now();
         }
         if self.session.ime_body_epoch() != body_epoch {
@@ -633,7 +633,7 @@ impl WordApp {
             }
             "ui.theme" => {
                 if p.get("colors").is_some() {
-                    return Some(Err("Scripter bruger en fast skovgrøn farve".into()));
+                    return Some(Err("Vælg en appfarve med ui.brandColor".into()));
                 }
                 // `light`, `dark` or `system` (follow the OS appearance); no value reads it.
                 if let Some(v) = s("value") {
@@ -643,6 +643,24 @@ impl WordApp {
                     }
                 }
                 json!({"theme": self.ui.theme.code(), "dark": self.ui_is_dark()})
+            }
+            "ui.brandColor" => {
+                if let Some(value) = s("value") {
+                    self.ui.brand_color = match value {
+                        "logoGreen" => theme::BrandColor::LogoGreen,
+                        "forestGreen" => theme::BrandColor::ForestGreen,
+                        _ => return Some(Err("Vælg Logogrøn eller Skovgrøn".into())),
+                    };
+                    self.save_prefs_now();
+                }
+                json!({"value": self.ui.brand_color.code()})
+            }
+            "ui.sceneSidebar" => {
+                if let Some(sidebar) = p.get("value").and_then(Value::as_bool) {
+                    self.ui.scene_sidebar = sidebar;
+                    self.save_prefs_now();
+                }
+                json!({"value": self.ui.scene_sidebar})
             }
             "ui.interfaceSize" => {
                 // `auto` (the display scale the system reports) or an absolute size in percent,
@@ -1121,6 +1139,8 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             | "ui.keytips"
             | "ui.dark"
             | "ui.theme"
+            | "ui.brandColor"
+            | "ui.sceneSidebar"
             | "ui.interfaceSize"
             | "ui.animations"
             | "ui.language"

@@ -1,5 +1,11 @@
 # Scripter roadmap: current direction and inherited milestones
 
+> **Redigering og kladder.** Kompakt Talere-fane og Revision-menu. Sammenligning af kladder og gendannelse af enkelte scener findes under Fil. Mac-test af begge Word-arbejdsgange står åben.
+
+> **1. december 2026 · Manuskriptværktøjer.** Talere kan findes og omdøbes med særskilt valg af omtaler i handling og replikker. A4 og Letter kan vælges i Format. I Fil kan man tildele faste scenenumre, registrere ændringer og eksportere sider med registrerede tekstændringer.
+
+> **1. december 2026 · Scener og kladder.** Scenekort kan flytte en hel scene. Sammenligning af kladder og gendannelse af enkelte scener er næste trin.
+
 > **22. november 2026 · S7.** Manuskripter er startside. 228 fornavne er indbygget, og nye talere registreret med Tab gemmes lokalt. Om Scripter ligger under Indstillinger. Afprøvet på Windows ARM64 efter genstart.
 
 > **20. november 2026 · S5.** Direkte værktøjer med ikoner og genveje, søgbar skrivehjælp, forside i dokumentvisningen og genbrug af sceneoverskrifter. Afprøvet i Windows ARM64-programfilen med tastatur, DOCX-genåbning og PDF-eksport.
@@ -18,7 +24,7 @@
 1. Kør fuld CI og WASM-kontrol ud over de fem beståede manuskripttests.
 2. Verificér lyst/mørkt UI, små vinduer, PDF og gem/genåbn med et længere manuskript.
 3. Tilføj Fountain-udveksling og karakterforslag.
-4. Tilføj sceneomrokering, vedvarende noter og produktionsrevisioner.
+4. Tilføj vedvarende scenenoter, dialogfortsættelser og låste sidenumre til produktionsrevisioner. Afprøv formateret kopiering i Word på Mac.
 
 > **Last reviewed:** 2026-10-10 · **Last updated:** 2026-11-03 · **Change:** minor (#3693: additional Delete Previous Sentence command and shortcut; Word-parity estimates unchanged); previously minor (M15: Arabic mirrored UI #1195; 28 UI languages; Hebrew UI and native IME acceptance remain open); previously trivial (HTML import keeps preformatted lines with CR, CRLF or LF input newlines (#4810); numeric character references retain their separate meaning; readiness estimates unchanged; previously trivial: egui 0.37 migration: 27 interface languages remain pinned by `craft-i18n.rev` (9205108…), and the input-method handling has synthetic regressions while managed CI passed and native acceptance (#155–#164) remains open; previously trivial: M6: Manage Sources imports Word's `Sources.xml`, #2640; previously minor: Czech proofing review fixes; previously minor: Portuguese proofing; previously minor: Polish interface and Polish proofing; previously trivial: M7: formatting revisions landed, #41; previously trivial: M5: Draw Table and Eraser landed, #303; previously minor: beta distance restated: ~15 points, ~150–230 h; previously: alpha gate checked: six core workflows pass; previously major: milestones moved here from ROADMAP.md; Current focus set from the re-measured gaps) · **Target:** Microsoft Word (Microsoft 365) for Mac 16.113.4
 
@@ -94,6 +100,8 @@ languages, screen-reader access, ecosystem decisions (VBA, add-ins, cloud), an i
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-01 | Scripter | Kompakt Talere-fane og Revision-menu. Sammenligning af kladder og gendannelse af enkelte scener findes under Fil. Mac-test af begge Word-arbejdsgange står åben. |
+| 2026-12-01 | Scripter | Scenekort kan flytte en hel scene. Sammenligning af kladder og gendannelse af enkelte scener er næste trin. |
 | 2026-11-03 | trivial | DOCX text-frame anchor locks survive JSON and two save/reopen cycles, including position and size edits |
 | 2026-11-03 | minor | M15: Arabic mirrored interface (#1195); 28 UI languages from craft-i18n; Hebrew UI, native-speaker review and native IME acceptance (#155–#164) remain open |
 | 2026-10-31 | minor | #3398: persistent screen-only green, cream and gray paper presets, with document backgrounds and export colors retained. Read Mode None follows the screen preset; Sepia/Inverse retain priority. |

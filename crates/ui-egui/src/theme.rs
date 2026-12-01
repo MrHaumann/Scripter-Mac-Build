@@ -7,6 +7,32 @@ use egui::{Align2, Color32, CornerRadius, FontData, FontDefinitions, FontFamily,
 /// WordCraft's app colour (and its darker ink for text on light backgrounds).
 pub const APP_COLOR: Color32 = Color32::from_rgb(0x26, 0x59, 0x3F);
 pub const APP_INK: Color32 = Color32::from_rgb(0x1C, 0x49, 0x34);
+pub(crate) const LOGO_GREEN: Color32 = Color32::from_rgb(0x5E, 0xB8, 0x90);
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum BrandColor {
+    #[default]
+    LogoGreen,
+    ForestGreen,
+}
+
+impl BrandColor {
+    pub(crate) fn apply(self, ctx: &egui::Context) {
+        ctx.data_mut(|data| data.insert_temp(egui::Id::unique("scripter_brand_color"), self));
+    }
+
+    pub(crate) fn get(ctx: &egui::Context) -> Self {
+        ctx.data(|data| data.get_temp(egui::Id::unique("scripter_brand_color"))).unwrap_or(Self::ForestGreen)
+    }
+
+    pub(crate) fn code(self) -> &'static str {
+        match self {
+            Self::LogoGreen => "logoGreen",
+            Self::ForestGreen => "forestGreen",
+        }
+    }
+}
 
 /// The interface theme setting (File › Options › General, View › Interface Theme): a fixed light or
 /// dark palette, or `System`, which follows the OS light/dark appearance live (#115). Dark page
@@ -435,7 +461,14 @@ impl Tokens {
         }
     }
     pub fn get(ctx: &egui::Context) -> Tokens {
-        if ctx.global_style().visuals.dark_mode { Tokens::dark() } else { Tokens::light() }
+        let mut tokens = if ctx.global_style().visuals.dark_mode { Tokens::dark() } else { Tokens::light() };
+        if BrandColor::get(ctx) == BrandColor::LogoGreen {
+            tokens.accent = LOGO_GREEN;
+            tokens.on_accent = Color32::from_rgb(0x10, 0x25, 0x19);
+            tokens.selection = Color32::from_rgba_unmultiplied(0x5E, 0xB8, 0x90, if tokens.dark { 0x55 } else { 0x38 });
+            tokens.checked = if tokens.dark { Color32::from_rgb(0x30, 0x51, 0x43) } else { Color32::from_rgb(0xD6, 0xEE, 0xE2) };
+        }
+        tokens
     }
 }
 

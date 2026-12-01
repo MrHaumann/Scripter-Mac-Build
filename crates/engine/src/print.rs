@@ -189,6 +189,32 @@ pub fn sheets(v: &Value, lay: &DocLayout, current: (usize, usize)) -> Result<Vec
     imposition(v)?.sheets(lay, &pages, imposed_paper(v, lay, &pages)?).map_err(|e| CmdError::Failed(e.to_string()))
 }
 
+fn changed_pages(doc: &wordcraft_doc::Document, layout: &DocLayout) -> Vec<usize> {
+    use wordcraft_layout::Placed;
+    let marked = |props: &wordcraft_doc::props::CharProps| props.ins.is_some() || props.del.is_some() || props.fmt_change.is_some();
+    layout
+        .pages
+        .iter()
+        .enumerate()
+        .filter_map(|(page, contents)| {
+            contents
+                .items
+                .iter()
+                .any(|item| {
+                    let Placed::Lines { story, path, para, l0, l1, .. } = item else { return false };
+                    let Some(source) = doc.para(*story, path) else { return false };
+                    let Some(lines) = para.lines.get(*l0..*l1) else { return false };
+                    source.props.fmt_change.is_some()
+                        || (lines.last().is_some_and(|last| last.stop >= source.len()) && marked(&source.mark))
+                        || source
+                            .run_ranges()
+                            .any(|(range, props)| marked(props) && lines.iter().any(|line| range.start < line.stop && line.start < range.end))
+                })
+                .then_some(page)
+        })
+        .collect()
+}
+
 impl Session {
     /// The pages the caret (or selection) is on, in the output layout: (first, last).
     pub fn current_pages(&self, lay: &DocLayout) -> (usize, usize) {
@@ -218,14 +244,28 @@ impl Session {
             return Err(CmdError::Params("print settings must be an object".into()));
         }
         // Print Markup (File › Print) decides whether tracked changes and comments print.
-        let markup = crate::cmd::file::export_options(self, v);
+        let changed_only = p::bool(v, "changedOnly").unwrap_or(false);
+        let mut settings = v.clone();
+        if changed_only {
+            settings["markup"] = json!(true);
+        }
+        let markup = crate::cmd::file::export_options(self, &settings);
         let out = crate::cmd::references::output_fields(&self.doc);
         let doc = out.as_ref().unwrap_or(&self.doc);
         let lay = self.export_layout_of(doc, markup.markup);
-        let plan = plan(v, lay.pages.len(), self.current_pages(&lay))?;
+        let mut plan = plan(v, lay.pages.len(), self.current_pages(&lay))?;
         let mut single = v.clone();
         single["copies"] = json!(1);
-        let single_plan = self::plan(&single, lay.pages.len(), self.current_pages(&lay))?;
+        let mut single_plan = self::plan(&single, lay.pages.len(), self.current_pages(&lay))?;
+        if changed_only {
+            let changed = changed_pages(doc, &lay);
+            plan.pages.retain(|page| changed.binary_search(page).is_ok());
+            single_plan.pages.retain(|page| changed.binary_search(page).is_ok());
+            plan.chosen = single_plan.pages.len();
+            if single_plan.pages.is_empty() {
+                return Err(CmdError::Failed("Der er ingen sider med registrerede tekstændringer i det valgte område.".into()));
+            }
+        }
         let paper = imposed_paper(v, &lay, &single_plan.pages)?;
         let opts = wordcraft_pdf::PdfOptions {
             pages: Some(single_plan.pages),
@@ -259,6 +299,22 @@ pub(crate) fn print_pdf_to_file(s: &mut Session, v: &Value) -> Result<Value, Cmd
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn changed_only_pdf_contains_only_pages_with_tracked_text() {
+        let mut s = Session::new(crate::screenplay::blank_document());
+        s.run("text.insert", &json!({"text":"Uændret første side"})).unwrap();
+        s.run("insert.pageBreak", &json!({})).unwrap();
+        s.run("review.trackChanges", &json!({"value":true})).unwrap();
+        s.run("text.insert", &json!({"text":"Ny replik på næste side"})).unwrap();
+        let layout = s.export_layout_with(true);
+        assert!(layout.pages.len() >= 2);
+        let changed = changed_pages(&s.doc, &layout);
+        assert_eq!(changed, [1]);
+        let (pdf, plan) = s.print_pdf(&json!({"changedOnly":true})).unwrap();
+        assert_eq!(plan.pages, [1]);
+        assert!(pdf.starts_with(b"%PDF-"));
+    }
 
     #[test]
     fn ranges_parse_and_hostile_ones_are_errors() {
