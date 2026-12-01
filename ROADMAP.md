@@ -12,6 +12,12 @@
 
 > **30. november 2026 · Manuskriptformat og kopiering.** Talernavne kan sættes med fed i Format. Manuskriptets afsnitsformat følger med i udklipsholderen og som direkte formatering i DOCX. [Brug og afprøvning](docs/scripter-first-draft.md#talernavne-og-kopiering-til-word).
 
+## Versionsnumre
+
+Scripter bruger `hovedversion.funktionsversion.rettelsesversion`. En rettelse som 0.16.1 retter fejl i en udgave. En funktionsversion som 0.16.0 tilføjer værktøjer eller ændrer væsentlige arbejdsgange. En hovedversion markerer en større overgang med brud i kompatibilitet eller et tilsvarende skift. Versionsnummeret i Cargo-workspacet bruges i appen og Mac-pakken.
+
+**0.16.0** samler de kompakte talerværktøjer, Revision-menuen og gendannelse af enkelte scener fra en kladde.
+
 ## Tjekliste for næste version
 
 1. [ ] Udvid autofuldførelse med separate forslag til scenestartere (`INT.`, `EXT.`), steder og tidspunkter (`DAG`, `NAT`, `AFTEN`). Foreslå også tidligere brugte steder, når forfatteren skriver en ny kombination af sted og tidspunkt.
