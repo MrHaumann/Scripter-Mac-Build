@@ -40,8 +40,29 @@ const MAX_FONTS_PER_PICK: usize = 2000;
 
 const PICTURES: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "bmp", "wmf", "emf"];
 const DOCUMENTS: &[&str] = &[
-    "docx", "docm", "dotx", "dotm", "doc", "dot", "odt", "ott", "fodt", "rtf", "txt", "md", "html", "htm", "mht", "mhtml", "tex", "json", "xml",
-    "fdx", "fountain",
+    "docx",
+    "docm",
+    "dotx",
+    "dotm",
+    "doc",
+    "dot",
+    "odt",
+    "ott",
+    "fodt",
+    "rtf",
+    "txt",
+    "md",
+    "html",
+    "htm",
+    "mht",
+    "mhtml",
+    "tex",
+    "json",
+    "xml",
+    "fdx",
+    "fountain",
+    #[cfg(not(target_arch = "wasm32"))]
+    "pdf",
 ];
 
 /// The file types Open offers, as (label, extensions; `*` is any file): pictures for Insert/Change

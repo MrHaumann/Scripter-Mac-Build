@@ -720,12 +720,15 @@ pub fn caret_language(s: &Session) -> Option<String> {
     if rc.no_proof {
         return None;
     }
-    Some(rc.lang.unwrap_or_else(|| "en-US".into()))
+    s.manuscript_proofing_language().map(str::to_owned).or(Some(rc.lang.unwrap_or_else(|| "en-US".into())))
 }
 
 /// The languages the missing-pack bar looks at: the body text's ([`document_languages`]), then
 /// the caret's typing language ([`caret_language`]).
 pub fn wanted_languages(s: &Session) -> Vec<String> {
+    if let Some(lang) = s.manuscript_proofing_language() {
+        return vec![lang.into()];
+    }
     let mut out = document_languages(s);
     if let Some(tag) = caret_language(s)
         && !out.contains(&tag)
@@ -831,9 +834,9 @@ pub fn your_languages_with(s: &Session, folder: Option<&str>, dictionary: &dyn F
     let index = available();
     let installed = installed();
     let default_tag = s
-        .prefs
-        .default_language
-        .clone()
+        .manuscript_proofing_language()
+        .map(str::to_owned)
+        .or_else(|| s.prefs.default_language.clone())
         .or_else(|| s.editing_lang.clone())
         .or_else(|| s.doc.styles.default_chr.lang.clone())
         .unwrap_or_else(|| "en-US".to_string());

@@ -47,6 +47,11 @@ zbus = "=5.19.0"
 chrono = { version = "0.4.45", default-features = false, features = ["clock"] }
 craft-update = { workspace = true }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+ring = "0.17.14"
+semver = "1"
+tempfile = "3.27"
+
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # Use the browser clock and local timezone for screenplay recents.
 chrono = { workspace = true, features = ["clock", "wasmbind"] }
@@ -54,6 +59,8 @@ chrono = { workspace = true, features = ["clock", "wasmbind"] }
 js-sys = "0.3"
 
 [dev-dependencies]
+ring = "0.17.14"
+semver = "1"
 cfb = { workspace = true }
 # Producer tests simulate a globally exhausted IME revision allocator through the engine's
 # explicit test-support feature; production builds of this crate never enable it.
@@ -67,6 +74,3 @@ zip = { workspace = true }
 # Pinned to the version egui already brings into the tree, so nothing is built twice.
 accesskit_consumer = "=0.39.1"
 
-[build-dependencies]
-serde_json = { workspace = true }
-toml = "1"

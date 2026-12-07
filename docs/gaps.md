@@ -1,5 +1,19 @@
 # Scripter gaps and inherited WordCraft assessment
 
+> **7. december 2026 · PDF-import og opdateringer.** Desktopimport udtrækker redigerbar tekst fra tekstbaserede PDF'er. Scanninger, kolonner og genskabelse af sideudseende står åbne. Windows-opdateringer kræver en signeret Scripter-pakke. Mac-koden understøtter opdateringer med studiets egen nøgle og mangler afprøvning på macOS.
+
+> **2. december 2026 · Skrifttyper på web.** Cousine giver webpakken en metrisk kompatibel erstatning for Courier New. Adgang til installerede skrifter afhænger af browseren.
+
+> **2. december 2026 · Web.** Webskallen bruger den fælles manuskriptmotor. Dansk COR-stavekontrol i browseren og valg af desktop-download står åbne.
+
+> **1. december 2026 · 0.17.2.** Desktopappens stavekontrol bruger ét sprog for hele manuskriptet. Valget ændres i Indstillinger.
+
+> **1. december 2026 · 0.17.1.** Manuskriptimport kan rette engelske Word-sprogmærker på genkendt dansk tekst. Korte og tvetydige passager bruger fortsat dokumentets sprogvalg.
+
+> **1. december 2026 · Sprog.** Dansk stavekontrol bruger enkeltordsformer fra COR₁. Grammatik og produktiv sammensætning ud over registerets ordformer er fortsat åbne.
+
+> **1. december 2026 · Manuskriptimport.** Word-dokumenter og indsatte afsnit kan genkendes og omformateres, også med manuelle linjeskift i almindelige tekstafsnit. Tabeller og afsnit med indlejrede objekter er fortsat uden automatisk omformatering.
+
 > **Redigering og kladder.** Kompakt Talere-fane, Revision-menu og scenebaseret kladdesammenligning. Sammenligning bruger tekst og linjetyper. Import og eksport af Fountain og FDX samt markører ved dialogfortsættelse står åbne.
 
 > **1. december 2026 · Manuskriptværktøjer.** Talere kan findes og omdøbes med særskilt valg af omtaler i handling og replikker. A4 og Letter kan vælges i Format. I Fil kan man tildele faste scenenumre, registrere ændringer og eksportere sider med registrerede tekstændringer.
@@ -204,6 +218,16 @@ Table rows and cells inside `mc:AlternateContent` use the same selected-branch p
 Page Setup's margin, paper-size and document-grid number boxes scroll long text inside the field instead of enlarging the dialog (#5650). Readiness estimates unchanged. Accepted long margin values also stay inside the field after focus leaves; their accepted range, units and parsing are unchanged.
 
 ## Revision history
+
+> 2026-12-01 · Scripter 0.17.2: Dansk stavekontrol i hele manuskriptet. Sceneafstand tager hensyn til tomme linjer.
+
+> 2026-12-01 · Scripter 0.17.1: Dansk manuskripttekst med engelske Word-sprogmærker kan få dansk stavekontrol ved import.
+
+> 2026-12-01 · Scripter 0.17.0: Manuskriptimport med automatisk opdeling ved manuelle linjeskift, genkendt titelblad og afstande efter linjetype.
+
+> 2026-12-01 · Scripter: Dansk stavekontrol kan følge desktopbygget som en lokal COR₁-pakke.
+
+> 2026-12-01 · Scripter: Genkendelse af manuskriptelementer i Word-dokumenter og indsatte afsnit. Manuelle linjeskift i samme afsnit kræver opdeling.
 
 > 2026-11-30 · Scripter: Word on Windows retained screenplay indents, line spacing and font on direct paste and DOCX-to-Word paste. Word on macOS remains to be tested.
 

@@ -219,7 +219,13 @@ fn privacy(s: &Session) -> Value {
 /// proofing language, or the requested template.
 fn new(s: &mut Session, v: &Value) -> CmdResult {
     let doc = match p::str(v, "template").unwrap_or("screenplay") {
-        "screenplay" => crate::screenplay::blank_document(),
+        "screenplay" => {
+            let mut doc = crate::screenplay::blank_document();
+            if let Some(lang) = &s.prefs.default_language {
+                Arc::make_mut(&mut doc.styles).default_chr.lang = Some(lang.clone());
+            }
+            doc
+        }
         "screenplay-sample" => crate::screenplay::sample_document(),
         "sample" => crate::sample::sample_document(),
         "letter" => crate::sample::letter(),
@@ -270,7 +276,11 @@ fn open(s: &mut Session, v: &Value) -> CmdResult {
     if let Some(z) = s.doc.settings.zoom {
         super::view::restore_zoom(s, z);
     }
-    s.path = Some(path.into());
+    if crate::io::is_pdf_import(path) {
+        s.dirty = true;
+    } else {
+        s.path = Some(path.into());
+    }
     // Like Word, a document opened with a password is saved with it again.
     if encrypted {
         s.password = password.map(crate::io::Password::new);
@@ -289,19 +299,19 @@ fn read_document(s: &Session, path: &str, v: &Value) -> Result<(Document, bool),
     let password = p::str(v, "password");
     let (mut doc, encrypted) = if let Some(data) = p::str(v, "data") {
         let bytes = super::insert::base64_decode(data).ok_or_else(|| CmdError::Params("bad base64".into()))?;
-        if bytes.is_empty() {
+        if bytes.is_empty() && !crate::io::is_pdf_import(path) {
             (normal_document(s), false)
         } else {
             crate::io::open_bytes_in(path, &bytes, password, &s.region()).map_err(CmdError::Failed)?
         }
-    } else if crate::io::is_empty_file(std::path::Path::new(path)) {
+    } else if !crate::io::is_pdf_import(path) && crate::io::is_empty_file(std::path::Path::new(path)) {
         (normal_document(s), false)
     } else {
         crate::io::open_path_in(std::path::Path::new(path), password, &s.region()).map_err(CmdError::Failed)?
     };
     let ext = std::path::Path::new(path).extension().and_then(std::ffi::OsStr::to_str).unwrap_or("").to_ascii_lowercase();
     if let Some(lang) = s.prefs.default_language.as_ref().or(s.editing_lang.as_ref())
-        && matches!(ext.as_str(), "txt" | "text" | "md" | "markdown")
+        && matches!(ext.as_str(), "txt" | "text" | "md" | "markdown" | "pdf")
     {
         Arc::make_mut(&mut doc.styles).default_chr.lang = Some(lang.clone());
     }

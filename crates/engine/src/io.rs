@@ -13,6 +13,8 @@ pub const OPEN_EXTS: &[&str] = &[
     "dotm",
     "doc",
     "dot",
+    #[cfg(not(target_arch = "wasm32"))]
+    "pdf",
     "txt",
     "md",
     "markdown",
@@ -31,6 +33,11 @@ pub const OPEN_EXTS: &[&str] = &[
     "wcraft.json",
     "json",
 ];
+
+/// A PDF is imported into a new document and saved under a new filename.
+pub fn is_pdf_import(name: &str) -> bool {
+    cfg!(not(target_arch = "wasm32")) && ext_of(name) == "pdf"
+}
 /// Formats WordCraft saves (Save As).
 pub const SAVE_EXTS: &[&str] =
     &["docx", "docm", "dotx", "dotm", "pdf", "txt", "md", "html", "rtf", "odt", "ott", "fodt", "tex", "png", "json", "xml"];
@@ -518,12 +525,14 @@ pub fn read_document(path: &std::path::Path) -> Result<Vec<u8>, String> {
     if !meta.is_file() {
         return Err(format!("{}: not a file", path.display()));
     }
-    if meta.len() > MAX_DOCUMENT {
-        return Err(format!("{}: file is larger than 2 GB", path.display()));
+    let pdf = is_pdf_import(&path.to_string_lossy());
+    let limit = if pdf { wordcraft_pdf::import::MAX_FILE as u64 } else { MAX_DOCUMENT };
+    if meta.len() > limit {
+        return Err(if pdf { "PDF-filen er større end 32 MB.".into() } else { format!("{}: file is larger than 2 GB", path.display()) });
     }
     // Checked again on the opened file, which may not be the one just looked at.
-    match read_regular_file(path, MAX_DOCUMENT) {
-        Some(bytes) if bytes.len() as u64 <= MAX_DOCUMENT => Ok(bytes),
+    match read_regular_file(path, limit) {
+        Some(bytes) if bytes.len() as u64 <= limit => Ok(bytes),
         Some(_) => Err(format!("{}: file is larger than 2 GB", path.display())),
         None => Err(format!("{}: could not be read as a file", path.display())),
     }

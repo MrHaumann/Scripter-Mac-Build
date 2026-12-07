@@ -1,5 +1,19 @@
 # Scripter roadmap: current direction and inherited milestones
 
+> **2. december 2026 · Skrifttyper på web.** Vis Courier New med en skrifttype, der bevarer tegnbredderne, når browseren mangler adgang til den installerede font.
+
+> **2. december 2026 · Web.** Udbyd Word-import, redigering og DOCX-download i browseren. Desktop-download til den enkelte platform følger senere.
+
+> **1. december 2026 · 0.17.2.** Sprogvalg i Indstillinger, ekstra sceneafstand og en forenklet Om Scripter-visning.
+
+> **1. december 2026 · 0.17.1.** Dansk stavekontrol vælges ved genkendt dansk manuskripttekst, og sprogmenuen kan sætte dansk for hele det aktuelle manuskript.
+
+> **1. december 2026 · 0.17.0.** Manuskriptimport registrerer titelblad, scener og dialogstruktur. Versionshistorikken følger Windows-pakkerne.
+
+> **1. december 2026 · Sprog.** Dansk brugerflade og lokal stavekontrol på dansk og engelsk i desktopbygget.
+
+> **1. december 2026 · Manuskriptimport.** Valgfri omformatering af genkendt manuskripttekst i Word-dokumenter og ved indsætning.
+
 > **Redigering og kladder.** Kompakt Talere-fane og Revision-menu. Sammenligning af kladder og gendannelse af enkelte scener findes under Fil. Mac-test af begge Word-arbejdsgange står åben.
 
 > **1. december 2026 · Manuskriptværktøjer.** Talere kan findes og omdøbes med særskilt valg af omtaler i handling og replikker. A4 og Letter kan vælges i Format. I Fil kan man tildele faste scenenumre, registrere ændringer og eksportere sider med registrerede tekstændringer.
@@ -100,6 +114,11 @@ languages, screen-reader access, ecosystem decisions (VBA, add-ins, cloud), an i
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-01 | Scripter 0.17.2 | Dansk stavekontrol som standard for hele manuskriptet og ekstra luft før sceneoverskrifter. |
+| 2026-12-01 | Scripter 0.17.1 | Dansk stavekontrol ved import og nyt sprogvalg for hele manuskriptet. |
+| 2026-12-01 | Scripter 0.17.0 | Udvidet manuskriptimport og versionshistorik i Windows-pakkerne. |
+| 2026-12-01 | Scripter | Dansk brugerflade, medfølgende ordbøger og sprogvalg på statuslinjen. |
+| 2026-12-01 | Scripter | Genkendelse af manuskriptelementer i Word-dokumenter og indsatte afsnit. |
 | 2026-12-01 | Scripter | Kompakt Talere-fane og Revision-menu. Sammenligning af kladder og gendannelse af enkelte scener findes under Fil. Mac-test af begge Word-arbejdsgange står åben. |
 | 2026-12-01 | Scripter | Scenekort kan flytte en hel scene. Sammenligning af kladder og gendannelse af enkelte scener er næste trin. |
 | 2026-11-03 | trivial | DOCX text-frame anchor locks survive JSON and two save/reopen cycles, including position and size edits |

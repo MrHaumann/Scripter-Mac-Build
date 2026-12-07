@@ -234,6 +234,34 @@ mod pagination_tests {
     use wordcraft_layout::{LayoutCache, LayoutOptions, layout};
 
     #[test]
+    fn screenplay_scene_gap_adds_one_line_unless_the_writer_already_left_a_blank() {
+        fn gap(blank: bool, role: Element) -> f32 {
+            let mut doc = blank_document();
+            doc.body = vec![Arc::new(paragraph(Element::Action, "De standser."))];
+            if blank {
+                doc.body.push(Arc::new(paragraph(Element::Action, "")));
+            }
+            doc.body.push(Arc::new(paragraph(role, "INT. STUE - DAG")));
+            let result = layout(&doc, &mut LayoutCache::new(), &LayoutOptions::default());
+            let y = |block| {
+                result
+                    .pages
+                    .iter()
+                    .flat_map(|page| &page.items)
+                    .find_map(|item| match item {
+                        wordcraft_layout::Placed::Lines { path, y, .. } if *path == Path::top(block) => Some(*y),
+                        _ => None,
+                    })
+                    .unwrap()
+            };
+            y(doc.body.len() - 1) - y(0)
+        }
+        assert!((gap(false, Element::Scene) - gap(false, Element::Action) - 12.).abs() < 0.01);
+        assert!((gap(true, Element::Scene) - gap(true, Element::Action)).abs() < 0.01);
+        assert!((gap(false, Element::SceneNumber) - gap(false, Element::Action) - 12.).abs() < 0.01);
+    }
+
+    #[test]
     fn long_dialogue_splits_across_pages_without_leaving_its_cue_behind() {
         for (width, height) in [(595.28, 841.89), (612., 792.)] {
             let mut doc = blank_document();

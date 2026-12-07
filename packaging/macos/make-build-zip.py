@@ -58,6 +58,7 @@ Hvis Apple beder om at installere udviklerværktøjer, godkend installationen.
 Åbn Byg Scripter.command igen, når Apples installation er færdig.
 Lad Terminal stå åben. Første byg kræver internet og kan tage tid.
 Finder viser Scripter.app, når bygget er færdigt.
+Læs Scripter/packaging/macos/UPDATES.md for at bygge med automatiske opdateringer.
 Ved opdatering åbner du den nye ZIP og vælger samme mappe igen.
 Luk den gamle Scripter inden opdateringen.
 """.encode("utf-8"))

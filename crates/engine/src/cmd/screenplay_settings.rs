@@ -43,9 +43,78 @@ pub fn bold_speakers(s: &mut Session, v: &Value) -> CmdResult {
     Ok(json!({"value":bold}))
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum CoverField {
+    Title,
+    Author,
+    Version,
+    Contact,
+}
+
+impl CoverField {
+    pub(super) const ALL: [Self; 4] = [Self::Title, Self::Author, Self::Version, Self::Contact];
+
+    fn key(self) -> &'static str {
+        match self {
+            Self::Title => "title",
+            Self::Author => "author",
+            Self::Version => "version",
+            Self::Contact => "contact",
+        }
+    }
+
+    pub(super) fn style(self) -> &'static str {
+        match self {
+            Self::Title => "ScriptCovertitle",
+            Self::Author => "ScriptCoverauthor",
+            Self::Version => "ScriptCoverversion",
+            Self::Contact => "ScriptCovercontact",
+        }
+    }
+
+    pub(super) fn install(self, doc: &mut wordcraft_doc::Document) {
+        let id = self.style();
+        if doc.styles.get(id).is_none() {
+            Arc::make_mut(&mut doc.styles).upsert(Style { id: id.into(), name: format!("Forside {}", self.key()), ..Default::default() });
+        }
+    }
+
+    pub(super) fn format(self, para: &mut Paragraph, title_size: f32, top: f32, align: Align) {
+        let (size, spacing, color) = match self {
+            Self::Title => (title_size, top, Rgb(28, 73, 52)),
+            Self::Author => (15., 21., Rgb(37, 48, 42)),
+            Self::Version | Self::Contact => (12., 10., Rgb(77, 91, 83)),
+        };
+        para.props.style = Some(self.style().into());
+        para.props.align = Some(align);
+        para.props.space_before = Some(spacing);
+        para.props.space_after = Some(0.);
+        let format = |props: &mut CharProps| {
+            props.font = Some("Courier New".into());
+            props.size = Some(size);
+            props.bold = (self == Self::Title).then_some(true);
+            props.color = Some(TextColor::Rgb(color));
+        };
+        format(&mut para.mark);
+        for run in &mut para.runs {
+            format(&mut run.props);
+        }
+        para.touch();
+    }
+}
+
+pub(super) fn cover_section(page: &wordcraft_doc::SectionProps) -> Box<wordcraft_doc::SectionProps> {
+    let mut section = page.clone();
+    section.headers = Default::default();
+    section.footers = Default::default();
+    section.title_page = false;
+    section.page_num_start = None;
+    Box::new(section)
+}
+
 pub fn cover(s: &mut Session, v: &Value) -> CmdResult {
-    let fields = ["title", "author", "version", "contact"];
-    let values: Vec<&str> = fields.iter().map(|k| v.get(k).and_then(Value::as_str).unwrap_or("").trim()).collect();
+    let fields = CoverField::ALL;
+    let values = fields.map(|field| v.get(field.key()).and_then(Value::as_str).unwrap_or("").trim());
     if values.first().is_none_or(|v| v.is_empty()) || values.iter().any(|v| v.len() > 512 || v.contains(['\r', '\n'])) {
         return Err(CmdError::Params("Angiv titel og højst 512 tegn pr. felt".into()));
     }
@@ -58,50 +127,18 @@ pub fn cover(s: &mut Session, v: &Value) -> CmdResult {
     };
     let num = crate::screenplay::cover_len(&s.doc);
     let mut cover = Vec::new();
-    for (field, text) in fields.iter().zip(&values) {
+    let top = (s.doc.last_section.page_h * top / 100. - s.doc.last_section.margin_top).max(0.);
+    for (field, text) in fields.into_iter().zip(values) {
         if text.is_empty() {
             continue;
         }
-        let id = format!("ScriptCover{field}");
-        if s.doc.styles.get(&id).is_none() {
-            Arc::make_mut(&mut s.doc.styles).upsert(Style { id: id.clone(), name: format!("Forside {field}"), ..Default::default() });
-        }
-        let mut p = Paragraph::with_text(
-            text,
-            CharProps {
-                font: Some("Courier New".into()),
-                size: Some(match *field {
-                    "title" => title_size,
-                    "author" => 15.,
-                    _ => 12.,
-                }),
-                bold: (*field == "title").then_some(true),
-                color: Some(TextColor::Rgb(match *field {
-                    "title" => Rgb(28, 73, 52),
-                    "author" => Rgb(37, 48, 42),
-                    _ => Rgb(77, 91, 83),
-                })),
-                ..Default::default()
-            },
-        )
-        .styled(&id);
-        p.props.align = Some(align);
-        p.props.space_before = Some(if *field == "title" {
-            (s.doc.last_section.page_h * top / 100. - s.doc.last_section.margin_top).max(0.)
-        } else if *field == "author" {
-            21.
-        } else {
-            10.
-        });
+        field.install(&mut s.doc);
+        let mut p = Paragraph::with_text(text, CharProps::default());
+        field.format(&mut p, title_size, top, align);
         cover.push(p)
     }
     if let Some(last) = cover.last_mut() {
-        let mut sec = s.doc.last_section.clone();
-        sec.headers = Default::default();
-        sec.footers = Default::default();
-        sec.title_page = false;
-        sec.page_num_start = None;
-        last.section = Some(Box::new(sec));
+        last.section = Some(cover_section(&s.doc.last_section));
     }
     let next = cover.len();
     s.doc.body.splice(..num, cover.into_iter().map(para_block));

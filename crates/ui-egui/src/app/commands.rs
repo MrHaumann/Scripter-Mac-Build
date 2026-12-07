@@ -73,7 +73,14 @@ impl WordApp {
             return r;
         }
         let applied = applied_font(id, &params);
+        let paste = (id == "edit.paste").then(|| (self.session.rev(), self.session.sel.ordered().0));
         let r = self.execute_user(id, params);
+        if let Some((revision, start)) = paste
+            && r.is_ok()
+            && revision != self.session.rev()
+        {
+            crate::scripter::remember_paste(self, &start);
+        }
         // A save error already on the status line is the reason to see; the refusal shows otherwise.
         if let (Some(e), true) = (refused, r.is_ok()) {
             self.status(e);
@@ -213,7 +220,7 @@ impl WordApp {
         } else {
             self.session.run(id, &params).map_err(|e| e.to_string())
         };
-        if r.is_ok() && (self.session.prefs.screenplay_names.len() > known_names || id == "script.suggestion") {
+        if r.is_ok() && (self.session.prefs.screenplay_names.len() > known_names || matches!(id, "script.suggestion" | "review.language.preferred")) {
             self.save_prefs_now();
         }
         if self.session.ime_body_epoch() != body_epoch {

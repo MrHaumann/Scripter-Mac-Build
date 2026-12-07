@@ -36,6 +36,7 @@ impl WordApp {
         // What the window shows starts as a new window's.
         let window_ui::WindowUi {
             script_panel,
+            script_paste,
             canvas,
             controls,
             dialog,
@@ -136,6 +137,7 @@ impl WordApp {
             system_animations: None,
             applied_animations: None,
             script_panel,
+            script_paste,
             frame_ms: 0.0,
             quit_requested: false,
             autosave: true,

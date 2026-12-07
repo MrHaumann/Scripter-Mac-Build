@@ -315,10 +315,7 @@ pub enum Dialog {
         #[serde(skip)]
         note: String,
     },
-    /// Tabs: 0 About, 1 Contributors, 2 Models.
-    About {
-        tab: u8,
-    },
+    About,
     /// Confirm before deleting a recovery copy.
     DiscardRecovery {
         id: String,
@@ -530,7 +527,7 @@ impl Dialog {
             Dialog::Refs(d) => d.name(),
             Dialog::Icons { .. } => "icons",
             Dialog::PasteSpecial { .. } => "pasteSpecial",
-            Dialog::About { .. } => "about",
+            Dialog::About => "about",
             Dialog::SaveChanges { .. } => "saveChanges",
             Dialog::DiscardRecovery { .. } => "discardRecovery",
             Dialog::RecipientList { .. } => "recipientList",
@@ -782,10 +779,7 @@ impl Dialog {
             }
             "pasteSpecial" => Dialog::paste_special(app, &json!({})),
             "renameDocument" => Dialog::RenameDocument { name: app.title_stem(), message: String::new(), focus: true },
-            "about" => Dialog::About { tab: 0 },
-            "contributors" => Dialog::About { tab: 1 },
-            "models" => Dialog::About { tab: 2 },
-            "languageData" => Dialog::About { tab: 3 },
+            "about" => Dialog::About,
             // The current list to edit, or a new one to type.
             "recipientList" | "newRecipientList" => {
                 let m = &app.session.merge;

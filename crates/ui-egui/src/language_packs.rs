@@ -1,5 +1,5 @@
 //! Language packs in the window (CP4.3): the list in File › Options › Language, the missing-pack
-//! bar over the page and About › Language data. The engine does the work
+//! bar over the page. The engine does the work
 //! ([`wordcraft_engine::packs`]): in the app installs and fetches of the list run on its thread,
 //! whoever asks (these buttons, or `proof.installPack` from MCP and the control channel), so the
 //! window keeps drawing. A click of the person's own on Install, Add a language… or
@@ -24,12 +24,7 @@ const MAX_BAR_NAME: usize = 40;
 /// Text from the pack index as shown: without control, bidi and other format characters (the
 /// index isn't ours to trust), and at most `max` characters.
 pub(crate) fn shown(text: &str, max: usize) -> String {
-    shown_keeping(text, max, false)
-}
-
-/// [`shown`] keeping line breaks and tabs: a licence's text.
-fn shown_text(text: &str) -> String {
-    shown_keeping(text, usize::MAX, true)
+    shown_keeping(text, max)
 }
 
 /// Most characters of a failure the window shows: the font store's errors can quote the index
@@ -42,11 +37,11 @@ fn shown_error(e: &str) -> String {
     shown(e, MAX_ERROR)
 }
 
-fn shown_keeping(text: &str, max: usize, lines: bool) -> String {
-    // Line and paragraph separators (U+2028/9) break lines even where `lines` is off, and tag
+fn shown_keeping(text: &str, max: usize) -> String {
+    // Line and paragraph separators (U+2028/9) break lines, and tag
     // characters (U+E0000–U+E007F) are invisible text an index could hide words in.
     let format = |c: char| {
-        (c.is_control() && !(lines && matches!(c, '\n' | '\t')))
+        c.is_control()
             || matches!(
                 c,
                 '\u{061C}'
@@ -840,51 +835,6 @@ pub(crate) fn add_language_window(app: &mut WordApp, ctx: &egui::Context) {
     }
 }
 
-/// Height of About › Language data's list.
-const ABOUT_HEIGHT: f32 = 420.0;
-
-/// The licence texts About shows, read again only when the dictionaries change (they can run to
-/// megabytes).
-static LICENCES: std::sync::Mutex<Option<(u64, Arc<Vec<(String, String)>>)>> = std::sync::Mutex::new(None);
-
-fn licence_texts() -> Arc<Vec<(String, String)>> {
-    let generation = wordcraft_engine::proof::dictionary_generation();
-    let mut cached = LICENCES.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some((g, texts)) = cached.as_ref()
-        && *g == generation
-    {
-        return texts.clone();
-    }
-    let texts: Arc<Vec<(String, String)>> =
-        Arc::new(packs::licence_texts().into_iter().map(|(title, text)| (shown(&title, 200), shown_text(&text))).collect());
-    *cached = Some((generation, texts.clone()));
-    texts
-}
-
-/// About › Language data: the full licence text of the embedded English data and of each
-/// installed pack.
-pub(crate) fn about_tab(ui: &mut Ui) {
-    ui.label(RichText::new(tl!("The spelling and hyphenation data Scripter uses, and their licences.")).small().weak());
-    ui.add_space(4.0);
-    let texts = licence_texts();
-    // A fixed height: entries open and long texts scroll inside it, and the dialog keeps its size.
-    egui::ScrollArea::vertical()
-        .id_salt("about_language_data")
-        .min_scrolled_height(ABOUT_HEIGHT)
-        .max_height(ABOUT_HEIGHT)
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            for (title, text) in texts.iter() {
-                egui::CollapsingHeader::new(RichText::new(title.as_str()).font(semibold(13.0))).id_salt(("language_data", title.as_str())).show(
-                    ui,
-                    |ui| {
-                        ui.add(egui::Label::new(RichText::new(text).small().monospace()).wrap());
-                    },
-                );
-            }
-        });
-}
-
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::Ordering;
@@ -1173,7 +1123,6 @@ mod tests {
     fn shown_strips_tag_characters_and_separators() {
         let name = "Ned\u{E0001}\u{E0041}\u{E007F}erlands\u{2028}\u{2029}";
         assert_eq!(super::shown(name, 100), "Nederlands");
-        assert_eq!(super::shown_text("one\u{2028}two\nthree\u{2029}\tfour\u{E0020}"), "onetwo\nthree\tfour");
         // A cut never splits what's left, and counts characters, not bytes.
         assert_eq!(super::shown("\u{E0041}ab\u{2028}cd", 3), "ab…");
     }

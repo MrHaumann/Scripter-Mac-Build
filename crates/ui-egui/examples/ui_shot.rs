@@ -53,6 +53,9 @@ fn main() {
         None => {}
     }
     let mut app = WordApp::new(Session::new(doc), Services::default()).with_control(rx);
+    if lines.first().is_some_and(|l| l.get("manuscriptProofing").and_then(serde_json::Value::as_bool) == Some(true)) {
+        app.session.use_manuscript_proofing();
+    }
     app.session.view.ruler = false;
     app.session.view.nav_pane = false;
     app.session.view.single_column = true;

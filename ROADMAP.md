@@ -1,5 +1,23 @@
 # Scripter roadmap
 
+> **7. december 2026 · Mac-opdatering.** Mac-koden henter Ed25519-signerede udgivelser og installerer ved normal afslutning. Universal-pakning og den første selvopdatering skal afprøves på macOS. [Mac-opdateringer](packaging/macos/UPDATES.md)
+
+> **7. december 2026 · PDF-import og opdateringer.** Åbn tekstbaserede PDF-manuskripter til redigering og DOCX-gemning. Windows-udgaven bruger Scripters egen kanal til signerede opdateringer. [Brug og krav](docs/scripter-first-draft.md#pdf-import-og-opdateringer).
+
+> **2. december 2026 · Skrifttyper på web.** Webpakken bruger Cousine til manuskripter med Courier New, når browseren mangler adgang til den installerede skrifttype.
+
+> **2. december 2026 · Web.** Browserudgaven starter i Manuskripter og kan bygges som en statisk pakke til GitHub Pages.
+
+> **1. december 2026 · 0.17.2.** Dansk stavekontrol for hele manuskriptet, valg i Indstillinger, ekstra sceneafstand og en forenklet Om Scripter-visning.
+
+> **1. december 2026 · 0.17.1.** Dansk stavekontrol for genkendt dansk tekst under import og et samlet sprogvalg for eksisterende manuskripter.
+
+> **1. december 2026 · 0.17.0.** Manuskriptimport genkender titelblad og struktur i Word-dokumenter og indsatte afsnit. Windows-pakken har en versionshistorik.
+
+> **1. december 2026 · Sprog.** Dansk brugerflade og medfølgende dansk og engelsk stavekontrol i desktopbygget. Sproget kan vælges på statuslinjen.
+
+> **1. december 2026 · Manuskriptimport.** Word-dokumenter og indsatte afsnit kan genkendes og formateres som manuskript fra en knap under topfanerne. Formateringen kan fortrydes i ét trin.
+
 > **Redigering og kladder.** Talere starter kompakt og udvider sig, når et værktøj åbnes. Revision samler registrering, faste scenenumre og eksport af ændrede sider. Fil kan sammenligne en navngiven DOCX-kladde og hente en enkelt manglende scene tilbage.
 
 > **1. december 2026 · Manuskriptværktøjer.** Talere kan findes og omdøbes med særskilt valg af omtaler i handling og replikker. A4 og Letter kan vælges i Format. I Fil kan man tildele faste scenenumre, registrere ændringer og eksportere sider med registrerede tekstændringer.
@@ -16,7 +34,7 @@
 
 Scripter bruger `hovedversion.funktionsversion.rettelsesversion`. En rettelse som 0.16.1 retter fejl i en udgave. En funktionsversion som 0.16.0 tilføjer værktøjer eller ændrer væsentlige arbejdsgange. En hovedversion markerer en større overgang med brud i kompatibilitet eller et tilsvarende skift. Versionsnummeret i Cargo-workspacet bruges i appen og Mac-pakken.
 
-**0.16.0** samler de kompakte talerværktøjer, Revision-menuen og gendannelse af enkelte scener fra en kladde.
+**0.17.0** tilføjer struktureret manuskriptimport. **0.16.0** samlede de kompakte talerværktøjer, Revision-menuen og gendannelse af enkelte scener fra en kladde. [Versionshistorik](VERSIONSHISTORIK.txt).
 
 ## Tjekliste for næste version
 
@@ -929,6 +947,16 @@ Section page-numbering settings preserve `w:chapStyle` values across the full un
 MATH glyphs that reference the same construction now share its immutable variants and assembly data (#3630). Glyph mappings, values and the existing partial-record fallback stay unchanged. Repeated glyph IDs keep their last valid reference without retaining superseded constructions. Distinct overlapping constructions and assembly-only sharing remain separate.
 
 ## Revision history
+
+> 2026-12-01 · Scripter 0.17.2: Sprogvalg for hele manuskriptet, sceneskift med ekstra luft og Om Scripter.
+
+> 2026-12-01 · Scripter 0.17.1: Dansk stavningssprog for import og et samlet sprogvalg i manuskriptet.
+
+> 2026-12-01 · Scripter 0.17.0: Manuskriptimport med titelblad, talere, scenelinjer og manuelle linjeskift fra Word.
+
+> 2026-12-01 · Scripter: Dansk grænseflade og stavekontrol på dansk og engelsk.
+
+> 2026-12-01 · Scripter: Manuskriptgenkendelse i Word-dokumenter og indsatte afsnit.
 
 > 2026-11-08 · Progress log: `convert --strict` refuses a PDF or PNG that would silently lack a character or a picture (#6005).
 >

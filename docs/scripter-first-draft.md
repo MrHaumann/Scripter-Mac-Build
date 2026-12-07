@@ -1,5 +1,45 @@
 # Scripter — første udkast
 
+## Webudgave til GitHub Pages
+
+**2. december 2026.** Scripter åbner i **Manuskripter** i browseren. Vælg **Åbn fil…** for at åbne en Word-fil eller **Nyt tomt manuskript** for at skrive fra bunden. Når Scripter genkender manuskripttekst, kan du vælge **Formatér som manuskript**. Filen behandles i browseren og bliver på brugerens computer. Brug **Gem** til at vælge, hvor Word-filen skal ligge. I browsere uden gemmedialog hentes den som en almindelig download. Gem filen, før du lukker fanen.
+
+Byg de statiske filer med `trunk build --release --locked` fra `apps/wordcraft-web`. Bygget kræver Rust-målet `wasm32-unknown-unknown` og bruger samme `CRAFT_I18N_DIR` som desktopbygget. Test lokalt med `trunk serve --release --locked`. `?sample` åbner eksempelmanuskriptet, og `?webgl` vælger WebGL 2.
+
+GitHub Pages skal udgive **indholdet** af `dist/web` fra roden af en publiceringsgren. Medtag `.nojekyll`, licensfilerne og SCOWL-licensen fra `CRAFT_I18N_DIR`. Brug Git til at overføre filerne, da den nuværende `.wasm`-fil overskrider grænsen for upload i GitHubs browser. Brug grenens rod som kilde under **Settings → Pages**. De relative filstier virker også under et projekts understi.
+
+Dansk stavekontrol med den medfølgende COR-ordbog er foreløbig en desktopfunktion. Den aktuelle webudgave har heller ingen desktop-download.
+
+Klik **Brug Courier New** nederst i webudgaven for at indlæse installeret Courier New. Hvis browseren afviser lokal skriftadgang, kan du bruge **Vælg fontfil…**. Browseren gemmer skrifttypen lokalt på enheden. Webpakken bruger Cousine som reserve, hvis familien er med i det eksterne `CRAFT_FONTS_DIR`-manifest. Medtag `OFL.txt` fra [de fire Cousine-varianters kilde](https://github.com/google/fonts/tree/e7c22d9f3e219cfd9a1a994a1ba672675034d5a4/ofl/cousine) i den udgivne pakke.
+
+## Dansk brugerflade og stavekontrol
+
+Dansk er standard i desktopappen, når oversættelserne er med i buildet og der ikke er gemt et andet sprogvalg. **Indstillinger → Sprog → Grænsefladesprog** skifter menuer og kommandoer. Automatisk følger systemsproget.
+
+Fra 0.17.2 bruges dansk som standard til stavekontrol af hele manuskriptet, inklusive importerede Word-dokumenter. Vælg et andet stavekontrolsprog under **Fil → Indstillinger → Sprog**. Scripter bruger valget på tværs af åbne manuskripter. Den danske ordbog dækker enkeltordsformer fra Dansk Sprognævns COR₁. Engelsk bruger de medfølgende SCOWL-ordbøger.
+
+Byg med den version af `craft-i18n`, der står i `craft-i18n.rev`, og sæt `CRAFT_I18N_DIR` til den absolutte sti. Læg [COR₁ 1.5.1.0](https://ordregister.dk/files/cor1.5.1.0.tsv) i `language-data/da/cor1.5.1.0.tsv` i den eksterne checkout. Desktopbygget genererer og indlejrer ordbogen. Appen gør den tilgængelig som sprogpakke ved opstart. Har brugeren allerede en dansk pakke, bliver den brugt. [Kilde og licens](../ATTRIBUTION.md).
+
+## PDF-import og opdateringer
+
+**7. december 2026.** Åbn en tekstbaseret PDF via **Fil → Åbn** i desktopappen. Teksten åbnes som et nyt, redigerbart dokument. Vælg **Formatér som manuskript**, hvis Scripter genkender manuskriptstrukturen. Gem som Word-dokument (`.docx`). Udtrækket følger PDF'ens tekstorden og genskaber tekstlinjer. Scannede sider kræver OCR.
+
+Windows-udgaven tjekker ved opstart [Scripters GitHub Releases](https://github.com/MrHaumann/Scripter_Update/releases), som skal være offentligt tilgængelig. Udgivelsen skal have et versionsmærke og en pakke, der matcher versionsnummer og arkitektur, eksempelvis `scripter-0.18.0-windows-arm64-portable.zip`, med SHA-256. Den eksisterende opdateringsmekanisme kræver, at den nye pakke er signeret som den installerede app.
+
+Giv den signerede programfil navnet `Scripter.exe`, og kør [Windows-pakkescriptet](../packaging/windows/package-scripter-update.ps1) med `-Executable` og `-Destination`. Læg ZIP-filen og `SHA256SUMS.txt` på samme GitHub Release. Brugeren skal først installere en signeret Scripter-udgave med udgivelseskanalen indbygget. Appen tilbyder derefter nyere udgivelser og installerer den valgte opdatering, når appen afsluttes. Et manuelt tjek findes under **Indstillinger → Om Scripter → Søg efter opdateringer**.
+
+Mac-udgaven kan bruge Haumann Studios' egen Ed25519-nøgle til opdateringer via samme GitHub-repo. Den henter kun nyere udgaver med et gyldigt signeret manifest og installerer ved normal afslutning. Den første app med den offentlige nøgle installeres manuelt. Windows bruger sin egen pakketype og signatur. [Bygning, signering og afprøvning på Mac](../packaging/macos/UPDATES.md)
+
+## Formatering af Word-dokumenter og indsat tekst
+
+**1. december 2026.** Åbn en Word-fil i Scripter. Når editoren genkender manuskripttekst, viser den **Formatér som manuskript** under topfanerne. Scripter bruger blandt andet sceneoverskrifter som `INT. HAVN - NAT`, talernavne og Word-typografier til at genkende scener, handling, talere, replikker, parenteser og overgange. De genkendte scener og talere kan derefter bruges i **Scener** og **Talere**.
+
+Når du indsætter tekst, bevarer Scripter den kopierede formatering fra udklipsholderen. Hvis de nye afsnit ligner manuskripttekst, kan du vælge **Formatér indsat tekst** eller **Behold kildeformatering**. Den første knap formaterer de hele afsnit fra indsætningen. Du kan fortryde formateringen i ét trin og gemme resultatet som Word-fil med manuskripttyperne.
+
+Fra 0.17.0 kan Scripter opdele almindelige Word-afsnit ved manuelle linjeskift. En linje som `ANNA: Vi går nu.` kan blive til en talerlinje og en replik. Et genkendt titelblad formateres som sin egen side. Scripter bruger typografierne til at sætte skrift, indryk og afstande og fjerner tomme afsnit, der kun giver ekstra luft. Teksten analyseres lokalt. Tabeller og afsnit med indlejrede objekter beholder kildeformateringen.
+
+Fra 0.17.2 får sceneoverskrifter ekstra luft i editoren og i PDF, når der ikke allerede står en tom linje før dem. Nummeret på en scene og dens overskrift holdes samlet.
+
 > **Word-test på Windows.** Et syntetisk A4-manuskript på 36 scener blev gemt, genåbnet og eksporteret til PDF. DOCX og Scripters RTF-udklip blev også åbnet i Word og overført til et nyt dokument med formateret tekst. Fed skrift, indryk, linjeafstand og eksplicitte linjeskift fulgte med. I Word ændrede det tomme dokuments standardmargener den automatiske linjeombrydning fra DOCX. Med kildens papirstørrelse og margener havde begge dokumenter 408 ombrudte linjer. De samme arbejdsveje mangler at blive prøvet i Word på Mac.
 
 
@@ -131,6 +171,12 @@ pakning, appikon, indstillinger og interne navne har stadig WordCraft-arv.
 
 | Dato | Ændring |
 |---|---|
+| 2026-12-07 | PDF-tekstimport til redigerbar DOCX og egen Scripter-opdateringskanal til Windows. |
+| 2026-12-01 | 0.17.2 samler stavekontrolsproget i Indstillinger og tilføjer ekstra luft før sceneoverskrifter. |
+| 2026-12-01 | 0.17.1 retter stavningssproget ved dansk import og tilføjer sprogvalg for hele manuskriptet. |
+| 2026-12-01 | 0.17.0 med genkendt titelblad, linjeskift, talere, replikker og overgange i importerede manuskripter. |
+| 2026-12-01 | Dansk standardbrugerflade, medfølgende dansk og engelsk stavekontrol og valg af stavekontrolsprog på statuslinjen. |
+| 2026-12-01 | Gør genkendt tekst fra Word og indsatte afsnit til redigerbare manuskriptelementer. |
 | 2026-11-30 | Fed skrift på talernavne, formateret kopiering, DOCX med direkte manuskriptformatering og afprøvning i Word på Windows ARM64. |
 | 2026-11-19 | S3: dansk skriveflow, A4, talerliste, presets, forside og Windows ARM64-afprøvning. |
 | 2026-11-11 | S2: native Windows ARM64-testbuild, fem beståede tests, afprøvet skrive/gemme/eksport-flow, screenshots og oprydningsscript. |

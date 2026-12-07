@@ -67,7 +67,7 @@ pub(super) type LayoutEntry = (
     ViewMode,
     Option<u32>,
     Arc<DocLayout>,
-    bool,
+    (bool, Option<wordcraft_proof::ProofLang>),
     Option<wordcraft_layout::outline::OutlineView>,
     (bool, wordcraft_layout::HideDeleted, bool),
     NumeralMode,

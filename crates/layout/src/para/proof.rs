@@ -41,11 +41,22 @@ pub fn paragraph_issues(
     grammar: bool,
     list_item: bool,
 ) -> Vec<wordcraft_proof::Issue> {
+    paragraph_issues_in(p, runs, spelling, grammar, list_item, None)
+}
+
+fn paragraph_issues_in(
+    p: &Paragraph,
+    runs: &[ProofRun],
+    spelling: &wordcraft_proof::Options,
+    grammar: bool,
+    list_item: bool,
+    language: Option<wordcraft_proof::ProofLang>,
+) -> Vec<wordcraft_proof::Issue> {
     if p.text.trim().is_empty() || p.text.len() > 100_000 {
         return Vec::new();
     }
     let text = proof_text(p);
-    let spans: Vec<(std::ops::Range<usize>, wordcraft_proof::ProofLang)> = runs.iter().map(|r| (r.range.clone(), r.lang)).collect();
+    let spans: Vec<_> = runs.iter().map(|r| (r.range.clone(), language.unwrap_or(r.lang))).collect();
     let skipped = skipped_ranges(runs);
     let issues = wordcraft_proof::check_text_with(&text, &spans, spelling, grammar, list_item);
     if skipped.is_empty() {
@@ -92,7 +103,7 @@ pub(super) fn proof_issues(
     typing: Option<(usize, usize)>,
     list_item: bool,
 ) -> Vec<(usize, usize, bool)> {
-    paragraph_issues(p, runs, &opts.spelling, opts.grammar, list_item)
+    paragraph_issues_in(p, runs, &opts.spelling, opts.grammar, list_item, opts.language)
         .into_iter()
         .map(|i| (i.start, i.end, i.kind == wordcraft_proof::IssueKind::Grammar))
         .filter(|&(a, b, grammar)| grammar || !typing.is_some_and(|(s, e)| a < e && s < b))

@@ -275,6 +275,15 @@ impl<'a> Flow<'a> {
         if let Some(prev) = pb.prev.take()
             && !pb.at_top()
         {
+            // Screenplay scene breaks have room for an extra line. A manually inserted blank
+            // already supplies it, and a scene number and its heading stay together.
+            if matches!(self.pl.rp.style.as_str(), "ScriptScene" | "ScriptSceneNumber")
+                && prev.0 != "ScriptSceneNumber"
+                && self.block.checked_sub(1).and_then(|i| ctx.doc.body.get(i)).and_then(|b| b.as_para()).is_some_and(|p| !p.text.trim().is_empty())
+            {
+                let target = if ctx.doc.settings.sum_paragraph_spacing { (24.0 - prev.2.max(0.0)).max(0.0) } else { 24.0 };
+                before = before.max(target);
+            }
             before = self.merge_gap(ctx, pb, before, prev);
         }
         // Automatic spacing: none at the top of the document.

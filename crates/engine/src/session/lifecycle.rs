@@ -156,6 +156,7 @@ impl Session {
             keymap: crate::KeyMap::default(),
             ribbon: crate::RibbonLayout::default(),
             editing_lang: None,
+            manuscript_proofing: false,
             read_aloud: Default::default(),
             windows: Default::default(),
             password,

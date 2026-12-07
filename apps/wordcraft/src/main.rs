@@ -14,6 +14,7 @@ mod animations;
 mod appimage_env;
 #[cfg(target_os = "macos")]
 mod apple_events;
+mod bundled_languages;
 mod clipboard;
 mod control_server;
 mod default_apps;
@@ -236,6 +237,9 @@ fn prefs_enabled() -> bool {
 }
 
 fn load_prefs(app: &mut WordApp) {
+    if wordcraft_ui_egui::i18n::normalize_pref("da").is_some() {
+        app.ui.language = "da".into();
+    }
     if !prefs_enabled() {
         return;
     }
@@ -433,7 +437,13 @@ fn open_non_unicode(app: &mut WordApp, path: &std::path::Path) {
         .and_then(|bytes| app.open_from_platform(&name, Some(&wordcraft_engine::cmd::insert::base64_encode(&bytes))));
     match opened {
         // Not when it waits for a password: that open names the document itself.
-        Ok(r) if r.get("pending").is_none() && !wordcraft_ui_egui::documents::is_word_template(&name) => app.session.path = Some(path.into()),
+        Ok(r)
+            if r.get("pending").is_none()
+                && !wordcraft_ui_egui::documents::is_word_template(&name)
+                && !wordcraft_engine::io::is_pdf_import(&name) =>
+        {
+            app.session.path = Some(path.into());
+        }
         Ok(_) => {}
         Err(e) => {
             app.report_open_failure(&name, &e);
@@ -580,19 +590,27 @@ fn main() -> eframe::Result {
             let doc = if sample { wordcraft_engine::screenplay::sample_document() } else { wordcraft_engine::screenplay::blank_document() };
             let (file_dialog, dialogs) = file_dialogs::hook(&cc.egui_ctx);
             let mut session = Session::new(doc);
+            session.use_manuscript_proofing();
             session.system_region = region;
             let mut app = WordApp::new(session, services(file_dialog, &cc.egui_ctx));
-            // This fork must not offer an upstream WordCraft binary as a Scripter update.
-            app.disable_self_update();
             load_prefs(&mut app);
             app.ui.show_discord = false;
             // After the preferences, so the reason it gives is in the interface language.
+            #[cfg(target_os = "macos")]
+            let updates_supported = app.has_macos_updater();
+            #[cfg(not(target_os = "macos"))]
+            let updates_supported = wordcraft_ui_egui::SCRIPTER_UPDATES_SUPPORTED;
             if updates_unsafe {
                 app.disable_self_update();
+            } else if !updates_supported {
+                app.disable_unconfigured_updates();
+            } else {
+                app.set_startup_update_check(true);
             }
             load_user_dictionary(&mut app);
             // Language packs from the suite's font store; an Install click is the person's own.
             wordcraft_engine::packs::use_font_store(true);
+            bundled_languages::load();
             app.session.view.ruler = false;
             app.session.view.nav_pane = false;
             app.session.view.single_column = true;

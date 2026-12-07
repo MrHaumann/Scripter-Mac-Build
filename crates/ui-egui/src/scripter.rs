@@ -77,6 +77,66 @@ fn command(ui: &mut Ui, app: &mut WordApp, label: &str, id: &str) {
     }
 }
 
+pub(crate) struct PastedParagraphs {
+    stamp: (u64, u64),
+    range: std::ops::Range<usize>,
+}
+
+pub(crate) fn remember_paste(app: &mut WordApp, start: &Pos) {
+    let s = &app.session;
+    let end = &s.sel.focus;
+    let mut range = 0..0;
+    if start.story == wordcraft_doc::StoryRef::Body && end.story == start.story && start.path.0.len() == 1 && end.path.0.len() == 1 {
+        // A paragraph style affects the whole paragraph, including any old text on either edge.
+        let first = start.path.last().saturating_add(usize::from(start.off != 0));
+        let last = end.path.last().saturating_add(usize::from(end.off > 0 && s.doc.para_at(end).is_some_and(|p| p.len() == end.off)));
+        if first < last {
+            range = first..last;
+        }
+    }
+    app.script_paste = Some(PastedParagraphs { stamp: (s.document_id(), s.rev()), range });
+}
+
+fn import_offer(app: &mut WordApp, ui: &mut Ui, t: &Tokens) {
+    const COMMAND: &str = "script.formatImported";
+    let stamp = (app.session.document_id(), app.session.rev());
+    let range = app.script_paste.as_ref().filter(|paste| paste.stamp == stamp).map(|paste| paste.range.clone());
+    let key = egui::Id::unique("scripter_import_offer");
+    let available = ui.data(|data| data.get_temp::<((u64, u64), bool)>(key)).filter(|(at, _)| *at == stamp).map_or_else(
+        || {
+            let available = wordcraft_engine::cmd::screenplay::format_available(&app.session, range.clone());
+            ui.data_mut(|data| data.insert_temp(key, (stamp, available)));
+            available
+        },
+        |(_, available)| available,
+    );
+    if !available {
+        return;
+    }
+    egui::Panel::top("scripter_import")
+        .frame(egui::Frame::NONE.fill(t.panel).inner_margin(egui::Margin::symmetric(16, 5)).stroke(Stroke::new(1., t.border)))
+        .show(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(if range.is_some() { "Manuskripttekst fundet i det indsatte" } else { "Manuskripttekst fundet i dokumentet" });
+                let label = if range.is_some() { "Formatér indsat tekst" } else { "Formatér som manuskript" };
+                if ui.add_enabled(crate::widgets::enabled(app, COMMAND), primary(label, t)).clicked() {
+                    let params = range.as_ref().map_or_else(|| json!({}), |range| json!({"range":[range.start, range.end]}));
+                    if let Ok(result) = app.run_keep_view(COMMAND, params) {
+                        if let (Some(scenes), Some(speakers)) =
+                            (result.get("scenes").and_then(serde_json::Value::as_u64), result.get("speakers").and_then(serde_json::Value::as_u64))
+                        {
+                            app.status(format!("{scenes} scener og {speakers} talere registreret"));
+                        }
+                        ui.data_mut(|data| data.insert_temp(key, (stamp, false)));
+                    }
+                }
+                if ui.button("Behold kildeformatering").clicked() {
+                    ui.data_mut(|data| data.insert_temp(key, (stamp, false)));
+                }
+            });
+        });
+}
+
 /// Top bars, scene list and writing guide. The caller draws the existing page canvas afterward.
 pub fn show(app: &mut WordApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
@@ -128,6 +188,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
             })
             .inner
         });
+    import_offer(app, ui, &t);
     panels::show(app, ui, tools.inner);
 
     egui::Panel::bottom("scripter_status")
@@ -172,6 +233,14 @@ pub(crate) fn canvas_tools(app: &mut WordApp, ctx: &egui::Context) {
             panels::open_cover(app, ctx);
         }
     });
+}
+
+pub(crate) fn about_content(ui: &mut Ui) {
+    brand_mark(ui);
+    ui.add_space(6.);
+    ui.label(RichText::new(concat!("Scripter ", env!("CARGO_PKG_VERSION"))).strong());
+    ui.label("Manuskripteditor til film og serier fra Haumann Studios.");
+    ui.label(RichText::new("Licenser og ophavsret står i NOTICE. Versionshistorikken følger med appen.").small().weak());
 }
 
 pub(crate) fn brand_mark(ui: &mut Ui) {
@@ -265,7 +334,9 @@ pub(crate) fn library(app: &mut WordApp, ui: &mut Ui, startup: bool) {
         ui.add_space(18.);
         show_draft_comparison(app, ui);
     }
-    let first = app.ui.recent.first().cloned();
+    // The browser receives a file's contents from the picker and cannot reopen it by path.
+    let browser = cfg!(target_arch = "wasm32");
+    let first = if browser { None } else { app.ui.recent.first().cloned() };
     let enter = startup
         && repair.is_none()
         && ui.memory(|m| m.focused().is_none())
@@ -292,6 +363,11 @@ pub(crate) fn library(app: &mut WordApp, ui: &mut Ui, startup: bool) {
             let _ = app.run("ui.openFileDialog", json!({}));
         }
     });
+    if browser {
+        ui.add_space(12.);
+        ui.label("Manuskripter redigeres på din computer. Brug Gem til at gemme som Word-fil.");
+        return;
+    }
     ui.add_space(26.);
     ui.heading("Seneste dokumenter");
     if app.ui.recent.is_empty() {
@@ -379,16 +455,16 @@ mod tests {
     }
 
     #[test]
-    fn numbered_scene_groups_two_locations() {
+    fn numbered_scene_keeps_its_heading_and_later_unnumbered_locations_start_scenes() {
         let mut s = Session::new(wordcraft_engine::screenplay::blank_document());
         s.run("text.insert", &json!({"text":"scene 4\next. skov - aften\nAnna venter.\nint. hus - nat\nscene 5","paragraphs":true})).unwrap();
         s.run("text.newParagraph", &json!({})).unwrap();
         let app = WordApp::new(s, crate::Services::default());
         let list = scenes(&app);
-        assert_eq!(list.len(), 2);
-        assert_eq!(list[0].title, "SCENE 4");
-        assert!(list[0].preview.contains("EXT. SKOV - AFTEN"));
-        assert!(list[0].preview.contains("INT. HUS - NAT"));
+        assert_eq!(list.len(), 3);
+        assert_eq!(list[0].title, "SCENE 4 · EXT. SKOV - AFTEN");
+        assert!(list[0].preview.contains("Anna venter."));
+        assert_eq!(list[1].title, "INT. HUS - NAT");
     }
 
     #[test]

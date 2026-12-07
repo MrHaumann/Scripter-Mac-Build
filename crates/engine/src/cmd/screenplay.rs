@@ -14,6 +14,10 @@ mod settings;
 #[path = "screenplay_drafts.rs"]
 mod drafts;
 
+#[path = "screenplay_import.rs"]
+mod import;
+pub use import::format_available;
+
 #[path = "screenplay_people.rs"]
 pub mod people;
 
@@ -32,6 +36,9 @@ fn body_only(s: &Session) -> Option<&'static str> {
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
+        CommandSpec::new("script.formatImported", "Formatér som manuskript", "Manuskript", import::format)
+            .params(r#"{"range"?: [start block, end block exclusive]}"#)
+            .when(import::blocked),
         CommandSpec::new("script.suggestion", "Rediger personlige forslag", "Manuskript", people::suggestion)
             .params(r#"{"kind": "speaker|place", "old"?: string, "value"?: string}"#).pure(),
         CommandSpec::new("script.speakerLines", "Find talerens replikker", "Manuskript", people::find_lines)

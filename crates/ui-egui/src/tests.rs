@@ -732,6 +732,59 @@ fn harness(a: WordApp) -> egui_kittest::Harness<'static, WordApp> {
 }
 
 #[test]
+fn scripter_import_offer_formats_a_document_only_after_accepting() {
+    let doc = wordcraft_doc::Document::from_text("EXT. HAVN - NAT\nAlma går mod kajen.");
+    let mut h = scripter_import_harness(doc.clone());
+    assert_eq!(h.state().session.doc, doc);
+    h.get_by_label("Formatér som manuskript").click();
+    h.run_steps(4);
+    assert_eq!(wordcraft_engine::screenplay::scene_starts(&h.state().session.doc).collect::<Vec<_>>(), [0]);
+    assert!(h.query_by_label("Formatér som manuskript").is_none());
+}
+
+#[test]
+fn scripter_import_offer_honors_both_paste_choices() {
+    use wordcraft_engine::screenplay::Element;
+
+    let doc = wordcraft_doc::Document::from_text("Eksisterende tekst\n");
+    let mut h = scripter_import_harness(doc.clone());
+    let paste = |app: &mut WordApp| {
+        app.run("caret.set", json!({"pos": wordcraft_doc::Pos::body(1, 0)})).unwrap();
+        app.run("edit.paste", json!({"text":"ALMA\n(lavt)\nDet er tid."})).unwrap();
+    };
+    paste(h.state_mut());
+    h.run_steps(4);
+    let pasted = h.state().session.doc.clone();
+    h.get_by_label("Behold kildeformatering").click();
+    h.run_steps(4);
+    assert_eq!(h.state().session.doc, pasted);
+    assert!(h.query_by_label("Formatér indsat tekst").is_none());
+
+    h.state_mut().run("edit.undo", json!({})).unwrap();
+    paste(h.state_mut());
+    h.run_steps(4);
+    h.get_by_label("Formatér indsat tekst").click();
+    h.run_steps(4);
+    let formatted = &h.state().session.doc;
+    assert_eq!(formatted.body.first(), doc.body.first());
+    assert_eq!(formatted.para_at(&wordcraft_doc::Pos::body(1, 0)).unwrap().props.style.as_deref(), Some(Element::Character.id()));
+    assert_eq!(formatted.para_at(&wordcraft_doc::Pos::body(3, 0)).unwrap().props.style.as_deref(), Some(Element::Dialogue.id()));
+    h.state_mut().run("edit.undo", json!({})).unwrap();
+    assert_eq!(h.state().session.doc, pasted);
+}
+
+fn scripter_import_harness(doc: wordcraft_doc::Document) -> egui_kittest::Harness<'static, WordApp> {
+    // The existing status bar zoom controls have no accessible names.
+    egui_kittest::Harness::builder().with_size(egui::vec2(1100., 800.)).with_accessibility_check(false).build_ui_state(
+        |ui, app: &mut WordApp| {
+            app.logic(ui.ctx());
+            app.ui(ui);
+        },
+        WordApp::new(Session::new(doc), Services::default()),
+    )
+}
+
+#[test]
 fn scripter_format_switches_panels_and_closes_on_click_beside_it() {
     use crate::scripter::panels::Panel;
     use egui::accesskit::Role;

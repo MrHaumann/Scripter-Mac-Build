@@ -5,13 +5,22 @@
 //! the menus, ribbon, shortcuts, control channel and MCP all reach the same behaviour.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-/// WordCraft as craft-update knows it, with its 128 px icon and accent colour: the update
-/// prompt shows both, and an AppImage's menu entry gets the icon.
+/// Haumann Studios' GitHub Releases repository for the signed Windows distribution.
+#[cfg(not(target_arch = "wasm32"))]
+const SCRIPTER_RELEASE_REPO: &str = "MrHaumann/Scripter_Update";
+
+/// The shared updater's macOS installer validates the upstream bundle ID and Apple team.
+/// Enable checks for builds using Scripter's own Windows release packages.
+#[cfg(not(target_arch = "wasm32"))]
+pub const SCRIPTER_UPDATES_SUPPORTED: bool = cfg!(target_os = "windows");
+
+/// Scripter's identity in the shared update dialogs and installer.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.wordcraft.png")),
-    accent: Some([0x3f, 0x5f, 0xe0]),
-    ..craft_update::suite::WORDCRAFT
+    icon_png: Some(include_bytes!("../../../assets/app-icon/scripter.png")),
+    accent: Some([0x24, 0x55, 0x3b]),
+    developer: "Haumann Studios",
+    ..craft_update::app::App::new("scripter", "Scripter", "Manuskript til film og tv", SCRIPTER_RELEASE_REPO)
 };
 
 /// An English UI string in the current interface language ([`i18n::t`]).
@@ -33,7 +42,6 @@ pub mod chrome;
 pub mod colors;
 pub mod content_controls;
 pub mod control;
-pub mod credits;
 pub mod crop;
 pub mod desktop_theme;
 pub mod dialogs;
@@ -727,6 +735,7 @@ pub struct WordApp {
     applied_animations: Option<bool>,
     pub frame_ms: f64,
     script_panel: Option<(u64, scripter::panels::Panel)>,
+    script_paste: Option<scripter::PastedParagraphs>,
     /// The window title last sent; a viewport command schedules a repaint, so only send changes.
     sent_title: String,
     /// Full screen as last asked of the window, and as the window last reported it (#980).

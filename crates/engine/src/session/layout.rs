@@ -5,6 +5,20 @@ use super::view::DRAFT_WIDTH;
 use super::{Arc, DocLayout, Document, LayoutCache, LayoutOptions, Session, StoryRef, Value, ViewMode};
 
 impl Session {
+    /// Apply Scripter's whole-manuscript proofing policy without changing source file markup.
+    pub fn use_manuscript_proofing(&mut self) {
+        self.manuscript_proofing = true;
+        self.relayout();
+    }
+
+    pub fn manuscript_proofing_language(&self) -> Option<&str> {
+        self.manuscript_proofing.then(|| self.prefs.default_language.as_deref().unwrap_or("da-DK"))
+    }
+
+    pub(crate) fn manuscript_proofing_override(&self) -> Option<wordcraft_proof::ProofLang> {
+        self.manuscript_proofing_language().map(|tag| wordcraft_proof::ProofLang::from_tag(Some(tag)))
+    }
+
     /// The current layout (recomputed when the document or view changed).
     pub fn layout(&mut self) -> Arc<DocLayout> {
         let typing = self.typing_word();
@@ -30,7 +44,8 @@ impl Session {
         // A dictionary or Language pack installed, removed or edited (in this document's window or
         // any other) proofs it again, open or parked.
         let rev = (self.rev, wordcraft_proof::dictionary_generation());
-        let (proofing, numeral) = (self.view.proofing, self.view.numeral);
+        let proofing = (self.view.proofing, self.manuscript_proofing_override());
+        let numeral = self.view.numeral;
         let fits = |e: &Option<LayoutEntry>| {
             e.as_ref().is_some_and(|(r, w, h, m, sp, _, pf, o, hd, n, t, sh)| {
                 *r == rev
@@ -70,15 +85,14 @@ impl Session {
             comment_balloons: false,
             field_codes: shown.1,
             outline: outline.clone(),
-            proof: wordcraft_layout::ProofOptions { grammar: self.prefs.mark_grammar, spelling: self.prefs.spelling() },
+            proof: wordcraft_layout::ProofOptions { grammar: self.prefs.mark_grammar, spelling: self.prefs.spelling(), language: proofing.1 },
             typing_word: typing,
             filename: filename.clone(),
             filepath: filepath.clone(),
         };
         let l = Arc::new(wordcraft_layout::layout(&self.doc, &mut self.cache, &opts));
         let [newest, _] = std::mem::take(&mut self.layout);
-        self.layout =
-            [Some((rev, width, height, mode, spacing, l.clone(), self.view.proofing, outline, deleted, self.view.numeral, typing, shown)), newest];
+        self.layout = [Some((rev, width, height, mode, spacing, l.clone(), proofing, outline, deleted, self.view.numeral, typing, shown)), newest];
         l
     }
 
@@ -199,6 +213,7 @@ impl Session {
             .default_language
             .as_deref()
             .and_then(wordcraft_proof::lang::normalize_tag)
+            .or_else(|| self.manuscript_proofing.then(|| "da-DK".into()))
             .or_else(|| tag.and_then(wordcraft_proof::lang::normalize_tag));
         if self.editing_lang == tag {
             return;

@@ -264,6 +264,7 @@ impl Session {
             keymap: _,
             ribbon: _,
             editing_lang: _,
+            manuscript_proofing: _,
             math_latex: _,
             math_normal_text: _,
             last_highlight: _,

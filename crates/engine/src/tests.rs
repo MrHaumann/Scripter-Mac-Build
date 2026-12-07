@@ -3241,6 +3241,24 @@ fn a_tiny_page_lays_out_and_exports() {
 }
 
 #[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn pdf_opens_as_editable_text_and_saves_as_docx() {
+    let lines = ["INT. KØKKEN - NAT", "Anna åbner døren.", "EXT. GÅRD - MORGEN", "Hun træder ud."];
+    let source = wordcraft_doc::Document::from_text(&lines.join("\n"));
+    let pdf = crate::io::save_bytes("manuskript.pdf", &source).unwrap();
+    let mut imported = s();
+    run(&mut imported, "file.open", json!({"path": "manuskript.pdf", "data": crate::cmd::insert::base64_encode(&pdf)}));
+    assert!(imported.path.is_none());
+    assert!(imported.dirty);
+    assert_eq!(body_texts(&imported), lines);
+    assert_eq!(run(&mut imported, "script.formatImported", json!({}))["scenes"], 2);
+    let docx = crate::io::save_bytes("manuskript.docx", &imported.doc).unwrap();
+    let reopened = crate::io::open_bytes("manuskript.docx", &docx).unwrap();
+    assert_eq!(crate::screenplay::scene_starts(&reopened).count(), 2);
+    assert!(crate::io::open_bytes("broken.pdf", b"%PDF-1.7").is_err());
+}
+
+#[test]
 fn track_changes_and_accept() {
     let mut s = s();
     run(&mut s, "text.insert", json!({"text": "original"}));

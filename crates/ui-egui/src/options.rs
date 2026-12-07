@@ -534,6 +534,23 @@ fn language(app: &mut WordApp, ui: &mut Ui) {
     // #414 (detect the document's language) goes here.
     ui.add_space(8.0);
     section(ui, "Proofing language");
+    if let Some(current) = app.session.manuscript_proofing_language().map(str::to_owned) {
+        ui.horizontal(|ui| {
+            let label = ui.label("Stavekontrolsprog");
+            let combo = craft_ui::ComboBox::from_id_salt("manuscript_proofing_language")
+                .selected_text(crate::ribbon::display_name(Some(&current)))
+                .width(220.0)
+                .show_ui(ui, |ui| {
+                    for tag in ["da-DK", "en-US", "en-GB"] {
+                        if ui.selectable_label(current.eq_ignore_ascii_case(tag), crate::ribbon::display_name(Some(tag))).clicked() {
+                            let _ = app.run("review.language.preferred", json!({"lang": tag}));
+                        }
+                    }
+                });
+            combo.response.labelled_by(label.id);
+        });
+        ui.label(RichText::new("Gælder hele manuskriptet, også når du åbner en Word-fil.").small().weak());
+    }
     let lang = crate::ribbon::caret_language(app);
     let text = if crate::ribbon::caret_no_proof(app) {
         tl!("The text at the insertion point is marked Do not check spelling or grammar.").to_string()

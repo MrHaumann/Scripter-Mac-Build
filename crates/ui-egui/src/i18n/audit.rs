@@ -164,11 +164,7 @@ impl<'a> Exempt<'a> {
             names.extend(c.categories.iter().cloned());
             names.extend(c.series.iter().map(|s| s.name.clone()));
         }
-        // About › Language data: the licences' own titles and texts, and the packs' names,
-        // licences and sources (File › Options › Language), as their authors wrote them.
-        for (title, text) in wordcraft_engine::packs::licence_texts() {
-            names.extend([title, text]);
-        }
+        // Pack names, licences and sources in File › Options › Language.
         for p in wordcraft_engine::packs::available() {
             names.extend([format!("{} · {}", p.name, p.locale), p.source_link().to_string(), p.locale, p.name, p.licence, p.url]);
         }
@@ -185,9 +181,6 @@ impl<'a> Exempt<'a> {
             }
             names.extend(row.tags.iter().cloned());
             names.insert(tag);
-        }
-        for m in crate::credits::MODELS {
-            names.extend([m.company, m.model, m.version].map(str::to_string));
         }
         // The spelling/grammar suggestions popup (#3340): dictionary and grammar-rule words, not
         // interface text.
@@ -305,9 +298,6 @@ fn untranslated_interface_text() {
         "tableProperties",
         "pasteSpecial",
         "about",
-        "contributors",
-        "models",
-        "languageData",
         "insertMergeField",
         "findRecipient",
         "mergeRecords",
@@ -751,8 +741,6 @@ fn the_arabic_interface_is_mirrored_and_never_panics() {
         "enclose",
         "pasteSpecial",
         "about",
-        "contributors",
-        "models",
         "insertMergeField",
         "findRecipient",
         "fieldCode",

@@ -248,11 +248,13 @@ pub struct ProofOptions {
     /// Mark grammar errors as you type.
     pub grammar: bool,
     pub spelling: wordcraft_proof::Options,
+    /// Use one proofing language without changing shaping, hyphenation or document markup.
+    pub language: Option<wordcraft_proof::ProofLang>,
 }
 
 impl Default for ProofOptions {
     fn default() -> Self {
-        ProofOptions { grammar: true, spelling: wordcraft_proof::Options::default() }
+        ProofOptions { grammar: true, spelling: wordcraft_proof::Options::default(), language: None }
     }
 }
 

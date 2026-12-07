@@ -2,12 +2,19 @@
 
 use crate::WordApp;
 
+#[cfg(target_os = "macos")]
+mod macos;
+#[cfg(any(target_os = "macos", test))]
+mod macos_manifest;
+
 #[cfg(not(target_arch = "wasm32"))]
 use craft_update::dialog::{CheckResultDialog, CheckResultResponse};
 #[cfg(not(target_arch = "wasm32"))]
 use craft_update::updater::{Action, Status, Updater};
 
 pub(crate) struct Runtime {
+    #[cfg(target_os = "macos")]
+    macos: Option<macos::Updater>,
     #[cfg(not(target_arch = "wasm32"))]
     updater: Updater,
     #[cfg(not(target_arch = "wasm32"))]
@@ -28,6 +35,8 @@ pub(crate) struct Runtime {
 impl Default for Runtime {
     fn default() -> Self {
         Self {
+            #[cfg(target_os = "macos")]
+            macos: macos::Updater::bundled(),
             #[cfg(not(target_arch = "wasm32"))]
             updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_translator(translate),
             #[cfg(not(target_arch = "wasm32"))]
@@ -53,6 +62,11 @@ fn translate(text: &str, args: &[(&str, &str)]) -> String {
 }
 
 impl WordApp {
+    #[cfg(target_os = "macos")]
+    pub fn has_macos_updater(&self) -> bool {
+        self.updates_rt.macos.is_some()
+    }
+
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
@@ -64,9 +78,23 @@ impl WordApp {
     /// variables, which the update would take for this copy's file and replace (#5653).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn disable_self_update(&mut self) {
+        self.set_update_unavailable(tl!("Updates are off in this window: Scripter was started with another program's AppImage settings. Start Scripter from its own menu entry to update it."));
+    }
+
+    /// Explains why builds without a Scripter release channel cannot check for updates.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn disable_unconfigured_updates(&mut self) {
+        self.set_update_unavailable("Automatiske opdateringer er endnu ikke sat op til denne udgave af Scripter.");
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn set_update_unavailable(&mut self, reason: &str) {
+        let why = reason.to_owned();
         let rt = &mut self.updates_rt;
         rt.startup_check = false;
-        rt.updater = Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_translator(translate).with_source(refused_check());
+        rt.updater = Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION"))
+            .with_translator(translate)
+            .with_source(std::sync::Arc::new(move || Err(why.clone())));
     }
 
     /// Starts the helper of an update that is ready, so that it installs once the process has
@@ -74,17 +102,13 @@ impl WordApp {
     /// dropping the app. Later calls do nothing.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn start_pending_update(&mut self) {
+        #[cfg(target_os = "macos")]
+        if let Some(updater) = &mut self.updates_rt.macos {
+            updater.install_on_exit();
+            return;
+        }
         self.updates_rt.updater.start_pending_update();
     }
-}
-
-/// A check for updates that never finds one and gives the reason as its error, which Help ▸ Check
-/// for Updates shows.
-#[cfg(not(target_arch = "wasm32"))]
-fn refused_check() -> craft_update::updater::CheckSource {
-    let why = tl!("Updates are off in this window: Scripter was started with another program's AppImage settings. Start Scripter from its own menu entry to update it.")
-        .to_string();
-    std::sync::Arc::new(move || Err(why.clone()))
 }
 
 pub(crate) fn check(app: &mut WordApp) {
@@ -108,6 +132,11 @@ pub(crate) fn tick(app: &mut WordApp, ctx: &egui::Context) {
     {
         let rt = &mut app.updates_rt;
         rt.repaint = Some(ctx.clone());
+        #[cfg(target_os = "macos")]
+        if let Some(updater) = &mut rt.macos {
+            updater.tick(ctx, std::mem::take(&mut rt.startup_check), std::mem::take(&mut rt.check_requested));
+            return;
+        }
         if std::mem::take(&mut rt.check_requested) {
             rt.updater.check_now(ctx);
         } else if rt.startup_check {
@@ -120,6 +149,11 @@ pub(crate) fn tick(app: &mut WordApp, ctx: &egui::Context) {
 }
 
 pub(crate) fn show(app: &mut WordApp, ctx: &egui::Context) {
+    #[cfg(target_os = "macos")]
+    if let Some(updater) = &app.updates_rt.macos {
+        updater.show(ctx, &mut app.updates_rt.manual_window_open);
+        return;
+    }
     #[cfg(not(target_arch = "wasm32"))]
     {
         // An update starts, and a ready one asks the app to close, only while no work is unsaved.

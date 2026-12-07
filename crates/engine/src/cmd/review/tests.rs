@@ -1121,3 +1121,20 @@ mod spelling_navigation_tests {
         }
     }
 }
+#[test]
+fn manuscript_stavekontrol_uses_one_setting_without_rewriting_word_languages() {
+    let mut s = crate::Session::new(wordcraft_doc::Document::from_text("Screnplay."));
+    let original = s.doc.clone();
+    assert_eq!(s.run("review.issues", &serde_json::json!({})).unwrap()[0]["lang"], "en");
+    s.use_manuscript_proofing();
+    assert_eq!(s.manuscript_proofing_language(), Some("da-DK"));
+    let danish = s.layout();
+    let issues = s.run("review.issues", &serde_json::json!({})).unwrap();
+    assert!(issues.as_array().unwrap().iter().all(|issue| issue["lang"] == "da-dk"));
+    s.run("review.language.preferred", &serde_json::json!({"lang":"en-GB"})).unwrap();
+    assert_eq!(s.manuscript_proofing_language(), Some("en-GB"));
+    assert!(!std::sync::Arc::ptr_eq(&danish, &s.layout()));
+    assert_eq!(s.run("review.issues", &serde_json::json!({})).unwrap()[0]["lang"], "en");
+    assert_eq!(s.doc, original);
+    assert!(!s.dirty);
+}

@@ -257,16 +257,13 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) {
 }
 
 fn about_scripter(app: &mut WordApp, ui: &mut Ui) {
-    crate::scripter::brand_mark(ui);
     heading(ui, "Om Scripter");
-    ui.label(egui::RichText::new("Nyt i denne version").strong());
-    ui.label("Manuskriptbiblioteket er nu startside. Den lokale navneliste er udvidet og lærer nye talere på tværs af manuskripter.");
+    crate::scripter::about_content(ui);
     ui.add_space(14.);
-    ui.label(egui::RichText::new("Udvikling").strong());
-    ui.label("Scripter udgives af HAUMANN STUDIOS.");
-    ui.label("© 2026 HAUMANN STUDIOS for ændringerne til Scripter.");
-    ui.label("Øvrige ophavsrets- og licensmeddelelser findes i NOTICE.");
-    ui.add_space(14.);
+    #[cfg(not(target_arch = "wasm32"))]
+    if ui.button("Søg efter opdateringer").clicked() {
+        let _ = app.run("ui.checkForUpdates", serde_json::Value::Null);
+    }
     if ui.button("Tilbage til indstillinger").clicked() {
         app.ui.backstage_page = "options".into();
     }

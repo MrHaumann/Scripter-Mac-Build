@@ -121,7 +121,7 @@ pub static LANGUAGES: [LangInfo; 28] = [
     // Dutch; `nl`, `nl-NL`, `nl-BE` and `nl_NL.UTF-8` resolve here.
     LangInfo { code: "nl", prefer_hans: false, editing_lang: None },
     // Danish; `da`, `da-DK` and `da_DK.UTF-8` resolve here.
-    LangInfo { code: "da", prefer_hans: false, editing_lang: None },
+    LangInfo { code: "da", prefer_hans: false, editing_lang: Some("da-DK") },
     // Romanian; `ro`, `ro-RO`, `ro_RO.UTF-8` and `ro-MD` resolve here.
     LangInfo { code: "ro", prefer_hans: false, editing_lang: None },
     // Arabic (Modern Standard); `ar` and every `ar-*` locale (`ar-MA`, `ar-EG`, `ar-SA` …) resolve

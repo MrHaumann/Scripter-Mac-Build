@@ -57,6 +57,8 @@ use wordcraft_metafile::{Picture, PlacedItem};
 mod export;
 mod exporter;
 mod glyphs;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod import;
 mod metadata;
 mod options;
 mod paint;

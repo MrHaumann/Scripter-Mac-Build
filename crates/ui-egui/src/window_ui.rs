@@ -19,6 +19,7 @@ use crate::{AwaitingSave, UiState, WordApp, canvas, colors, content_controls, di
 pub(crate) struct WindowUi {
     pub(crate) canvas: canvas::CanvasState,
     pub(crate) script_panel: Option<(u64, crate::scripter::panels::Panel)>,
+    pub(crate) script_paste: Option<crate::scripter::PastedParagraphs>,
     pub(crate) controls: content_controls::ControlUi,
     pub(crate) dialog: Option<dialogs::Dialog>,
     pub(crate) colors: Option<colors::ColorsDialog>,
@@ -93,6 +94,7 @@ impl WindowUi {
         WindowUi {
             canvas: Default::default(),
             script_panel: None,
+            script_paste: None,
             controls: Default::default(),
             dialog: None,
             colors: None,
@@ -221,6 +223,7 @@ impl WordApp {
             ui,
             canvas,
             script_panel,
+            script_paste,
             controls,
             dialog,
             colors,
@@ -325,6 +328,7 @@ impl WordApp {
         swap_fields!(w:
             canvas,
             script_panel,
+            script_paste,
             controls,
             dialog,
             colors,

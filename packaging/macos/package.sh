@@ -11,6 +11,7 @@
 #   MACOS_SIGN_IDENTITY   codesign identity (name or SHA-1). Default "-" = ad-hoc (local testing;
 #                         Gatekeeper will reject the result on other Macs). In CI, import-cert.sh sets it.
 #   MACOS_KEYCHAIN        keychain holding the identity (optional)
+# Optional updater: SCRIPTER_MAC_UPDATE_KEY is the studio's 64-character hexadecimal public key.
 # Notarization (env; all three needed, and a real identity):
 #   APPLE_ID, APPLE_PASSWORD (app-specific password), APPLE_TEAM_ID
 set -euo pipefail
@@ -42,6 +43,15 @@ fi
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 HERE="$ROOT/packaging/macos"
+
+if [[ -n "${SCRIPTER_MAC_UPDATE_KEY:-}" && ! "$SCRIPTER_MAC_UPDATE_KEY" =~ ^[a-fA-F0-9]{64}$ ]]; then
+  echo 'SCRIPTER_MAC_UPDATE_KEY skal være den offentlige Ed25519-nøgle som 64 hextegn.' >&2
+  exit 2
+fi
+if [[ -n "${SCRIPTER_MAC_UPDATE_KEY:-}" && "$VERSION" != "$(workspace_version)" ]]; then
+  echo 'Mac-opdateringer kræver samme version i Cargo.toml og app-pakken.' >&2
+  exit 2
+fi
 
 # Keep in sync with LSMinimumSystemVersion in Info.plist.in.
 export MACOSX_DEPLOYMENT_TARGET=12.0
@@ -141,12 +151,13 @@ sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHORT_VERSION@/$SHORT_VERSION/g" \
 plutil -lint "$APP/Contents/Info.plist"
 printf 'APPL????' >"$APP/Contents/PkgInfo"
 
+
 # codesign --strict rejects extended attributes such as com.apple.FinderInfo or a resource fork
 # ("Finder information, or similar detritus not allowed"); a source file copied in can carry them.
 # Clear them before signing; nothing after this point may write xattrs onto the bundle (#525).
 xattr -cr "$APP"
 # Sign inside-out: nested code first, then the bundle itself (no --deep on the final signature).
-# Today the only nested code is the main executable; frameworks/helpers would be signed here too.
+# The bundle currently contains one executable.
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/Scripter"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP"
 codesign --verify --strict --deep --verbose=2 "$APP"
