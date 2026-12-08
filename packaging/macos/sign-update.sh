@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Sign a Universal Scripter archive and prepare the three assets for the mac-feed release.
 set -euo pipefail
-if [[ $# != 3 || "$(uname -s)" != Darwin ]]; then
-    echo 'Brug: bash packaging/macos/sign-update.sh UNIVERSAL_ZIP PRIVAT_NØGLE UDGIVELSESMAPPE' >&2
+if [[ $# != 4 || "$(uname -s)" != Darwin ]]; then
+    echo 'Brug: bash packaging/macos/sign-update.sh UNIVERSAL_ZIP PRIVAT_NØGLE UDGIVELSESMAPPE VERSIONSNOTER.txt' >&2
     exit 2
 fi
 archive="$1"
 key="$2"
 out="$3"
+notes="$4"
 openssl="${SCRIPTER_OPENSSL:-openssl}"
 mkdir -p "$out"
 out="$(cd "$out" && pwd -P)"
@@ -28,8 +29,20 @@ cp "$archive" "$stage/$name"
 size="$(stat -f %z "$stage/$name")"
 [[ "$size" -gt 0 && "$size" -le 268435456 ]]
 hash="$(shasum -a 256 <"$stage/$name")"
-printf '{"app":"%s","version":"%s","size":%s,"sha256":"%s"}\n' \
-    "$id" "$version" "$size" "${hash%% *}" >"$stage/mac-update.json"
+python3 - "$id" "$version" "$size" "${hash%% *}" "$notes" >"$stage/mac-update.json" <<'PY'
+import json
+import sys
+
+app, version, size, sha256, filename = sys.argv[1:]
+with open(filename, "rb") as source:
+    data = source.read(4001)
+if len(data) > 4000:
+    sys.exit("Versionsnoterne må højst fylde 4000 UTF-8-byte.")
+notes = data.decode("utf-8").strip()
+if not notes:
+    sys.exit("Angiv versionsnoter, som brugeren kan læse før opdateringen.")
+print(json.dumps(dict(app=app, version=version, size=int(size), sha256=sha256, notes=notes), ensure_ascii=True))
+PY
 "$openssl" pkeyutl -sign -rawin -inkey "$key" -in "$stage/mac-update.json" -out "$stage/mac-update.sig"
 [[ "$(stat -f %z "$stage/mac-update.sig")" = 64 ]] || { echo 'Signaturen skal være Ed25519.' >&2; exit 2; }
 mv -n "$stage/$name" "$stage/mac-update.json" "$stage/mac-update.sig" "$out/"

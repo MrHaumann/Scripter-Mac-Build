@@ -28,7 +28,7 @@ Windows-udgaven tjekker ved opstart [Scripters GitHub Releases](https://github.c
 
 Giv den signerede programfil navnet `Scripter.exe`, og kør [Windows-pakkescriptet](../packaging/windows/package-scripter-update.ps1) med `-Executable` og `-Destination`. Læg ZIP-filen og `SHA256SUMS.txt` på samme GitHub Release. Brugeren skal først installere en signeret Scripter-udgave med udgivelseskanalen indbygget. Appen tilbyder derefter nyere udgivelser og installerer den valgte opdatering, når appen afsluttes. Et manuelt tjek findes under **Indstillinger → Om Scripter → Søg efter opdateringer**.
 
-Mac-udgaven kan bruge Haumann Studios' egen Ed25519-nøgle til opdateringer via samme GitHub-repo. Den henter kun nyere udgaver med et gyldigt signeret manifest og installerer ved normal afslutning. Den første app med den offentlige nøgle installeres manuelt. Windows bruger sin egen pakketype og signatur. [Bygning, signering og afprøvning på Mac](../packaging/macos/UPDATES.md)
+Mac-udgaven kan bruge Haumann Studios' egen Ed25519-nøgle til opdateringer via samme GitHub-repo. Når en nyere udgave findes, viser Scripter versionsnoterne og giver brugeren valget **Opdater** eller **Behold versionen · opdater senere**. Opdateringen installeres ved normal afslutning, når brugeren har valgt **Opdater**. Den første app med den offentlige nøgle installeres manuelt. Windows bruger sin egen pakketype og signatur. [Bygning, signering og afprøvning på Mac](../packaging/macos/UPDATES.md)
 
 ## Formatering af Word-dokumenter og indsat tekst
 

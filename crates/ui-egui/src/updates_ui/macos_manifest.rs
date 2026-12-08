@@ -6,13 +6,15 @@ use serde::Deserialize;
 
 const MAX_ARCHIVE: u64 = 256 * 1024 * 1024;
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Manifest {
     app: String,
     pub(super) version: String,
     pub(super) size: u64,
     pub(super) sha256: String,
+    #[serde(default)]
+    pub(super) notes: String,
 }
 
 pub(super) fn public_key(hex: &str) -> Option<[u8; 32]> {
@@ -38,6 +40,7 @@ pub(super) fn verify_manifest(key: &[u8; 32], json: &[u8], signature: &[u8], cur
         || !manifest.version.bytes().all(|b| b.is_ascii_digit() || b == b'.')
         || !(1..=MAX_ARCHIVE).contains(&manifest.size)
         || public_key(&manifest.sha256).is_none()
+        || manifest.notes.len() > 4000
     {
         return Err("Udgivelsen har ugyldige pakkeoplysninger.".into());
     }
@@ -54,15 +57,18 @@ mod tests {
         let signer = Ed25519KeyPair::from_seed_unchecked(&[7; 32]).unwrap();
         let key: [u8; 32] = signer.public_key().as_ref().try_into().unwrap();
         assert_eq!(public_key(&key.iter().map(|byte| format!("{byte:02x}")).collect::<String>()), Some(key));
-        let json = br#"{"app":"dk.haumannstudios.scripter","version":"0.18.0","size":1000,"sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}"#;
+        let json = br#"{"app":"dk.haumannstudios.scripter","version":"0.18.0","size":1000,"sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","notes":"PDF-import og bedre manuskriptformatering."}"#;
         let sig = signer.sign(json);
         let accepted = verify_manifest(&key, json, sig.as_ref(), "0.17.2").unwrap().unwrap();
         assert_eq!((accepted.version.as_str(), accepted.size, accepted.sha256.len()), ("0.18.0", 1000, 64));
+        assert_eq!(accepted.notes, "PDF-import og bedre manuskriptformatering.");
         assert!(verify_manifest(&key, json, sig.as_ref(), "0.18.0").unwrap().is_none());
         assert!(verify_manifest(&key, json, sig.as_ref(), "0.19.0").unwrap().is_none());
         let mut tampered = json.to_vec();
         tampered.push(b' ');
         assert!(verify_manifest(&key, &tampered, sig.as_ref(), "0.17.2").is_err());
+        let changed_notes = std::str::from_utf8(json).unwrap().replace("PDF-import", "Andet indhold");
+        assert!(verify_manifest(&key, changed_notes.as_bytes(), sig.as_ref(), "0.17.2").is_err());
         assert!(verify_manifest(&[0; 32], json, sig.as_ref(), "0.17.2").is_err());
         let other_product = std::str::from_utf8(json).unwrap().replace("dk.haumannstudios.scripter", "other");
         let other_sig = signer.sign(other_product.as_bytes());

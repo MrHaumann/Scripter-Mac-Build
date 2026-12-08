@@ -1,5 +1,7 @@
 # Scripter roadmap
 
+> **8. december 2026 · Mac-opdateringsvalg.** Appen viser den nye version og dens signerede versionsnoter. Brugeren vælger, om pakken skal hentes eller vente. Udgivelsen af signerede pakker fra GitHub-byggeren kræver særskilt opsætning. [Mac-opdateringer](packaging/macos/UPDATES.md)
+
 > **7. december 2026 · Mac-opdatering.** Mac-koden henter Ed25519-signerede udgivelser og installerer ved normal afslutning. Universal-pakning og den første selvopdatering skal afprøves på macOS. [Mac-opdateringer](packaging/macos/UPDATES.md)
 
 > **7. december 2026 · PDF-import og opdateringer.** Åbn tekstbaserede PDF-manuskripter til redigering og DOCX-gemning. Windows-udgaven bruger Scripters egen kanal til signerede opdateringer. [Brug og krav](docs/scripter-first-draft.md#pdf-import-og-opdateringer).

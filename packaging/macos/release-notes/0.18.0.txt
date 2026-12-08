@@ -1,0 +1,5 @@
+Åbn en tekstbaseret PDF direkte i Scripter. Du får et redigerbart dokument, som kan gemmes som Word (.docx). Scannede sider kræver tekstgenkendelse.
+
+Vælg Formatér som manuskript for at genkende scener, talere og replikker i den importerede tekst.
+
+På Mac viser Scripter versionsnoterne, når der findes en nyere udgave. Vælg Opdater eller vent. Den hentede opdatering installeres, når du afslutter Scripter normalt.

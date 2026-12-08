@@ -1,5 +1,7 @@
 # Scripter gaps and inherited WordCraft assessment
 
+> **8. december 2026 · Mac-udgivelser.** Mac-opdateringen har versionsnoter og brugerens valg før download. Automatisk publicering fra et færdigt Mac-byg og afprøvning af dialogen på macOS står åbne.
+
 > **7. december 2026 · PDF-import og opdateringer.** Desktopimport udtrækker redigerbar tekst fra tekstbaserede PDF'er. Scanninger, kolonner og genskabelse af sideudseende står åbne. Windows-opdateringer kræver en signeret Scripter-pakke. Mac-koden understøtter opdateringer med studiets egen nøgle og mangler afprøvning på macOS.
 
 > **2. december 2026 · Skrifttyper på web.** Cousine giver webpakken en metrisk kompatibel erstatning for Courier New. Adgang til installerede skrifter afhænger af browseren.

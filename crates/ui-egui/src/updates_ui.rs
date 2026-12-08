@@ -134,7 +134,9 @@ pub(crate) fn tick(app: &mut WordApp, ctx: &egui::Context) {
         rt.repaint = Some(ctx.clone());
         #[cfg(target_os = "macos")]
         if let Some(updater) = &mut rt.macos {
-            updater.tick(ctx, std::mem::take(&mut rt.startup_check), std::mem::take(&mut rt.check_requested));
+            if updater.tick(ctx, std::mem::take(&mut rt.startup_check), std::mem::take(&mut rt.check_requested)) {
+                rt.manual_window_open = true;
+            }
             return;
         }
         if std::mem::take(&mut rt.check_requested) {
@@ -150,7 +152,7 @@ pub(crate) fn tick(app: &mut WordApp, ctx: &egui::Context) {
 
 pub(crate) fn show(app: &mut WordApp, ctx: &egui::Context) {
     #[cfg(target_os = "macos")]
-    if let Some(updater) = &app.updates_rt.macos {
+    if let Some(updater) = &mut app.updates_rt.macos {
         updater.show(ctx, &mut app.updates_rt.manual_window_open);
         return;
     }

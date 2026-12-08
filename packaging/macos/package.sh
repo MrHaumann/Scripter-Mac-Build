@@ -145,6 +145,9 @@ cp "$WORK/bin/wordcraft" "$APP/Contents/MacOS/Scripter"
 cp "$ROOT/assets/app-icon/scripter.icns" "$APP/Contents/Resources/Scripter.icns"
 # Licences of the embedded craft-fonts fonts (only when built with CRAFT_FONTS_DIR).
 copy_docs "$APP/Contents/Resources"
+if [[ -f "$ROOT/VERSIONSHISTORIK.txt" ]]; then
+  cp "$ROOT/VERSIONSHISTORIK.txt" "$APP/Contents/Resources/"
+fi
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHORT_VERSION@/$SHORT_VERSION/g" \
   -e "s/@BUILD_SHA@/${WORDCRAFT_BUILD_SHA:-unknown}/g" \
   "$HERE/Info.plist.in" >"$APP/Contents/Info.plist"
